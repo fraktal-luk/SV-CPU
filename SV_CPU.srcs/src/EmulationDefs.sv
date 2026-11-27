@@ -265,9 +265,6 @@ package EmulationDefs;
 
 
 
-
-
-
     typedef struct {
         logic allowed;
         logic canRead;
@@ -280,6 +277,7 @@ package EmulationDefs;
 
     typedef struct {
         logic present; // TLB hit
+        int asid;
         Mword vadr;
         DataLineDesc desc;
         Dword padr;
@@ -287,6 +285,7 @@ package EmulationDefs;
 
     localparam Translation DEFAULT_TRANSLATION = '{
         present: 0,
+        asid: 0,
         vadr: 'x,
         desc: DEFAULT_DATA_LINE_DESC,
         padr: 'x
@@ -376,7 +375,6 @@ package EmulationDefs;
             O_floatCpys64: result = '{NO_EXCEPTION, Dword'( (vals[0] & 'h7FFFFFFFFFFFFFFF) | (vals[1] & 'h8000000000000000) )}; 
 
 
-
             O_floatXor:   result = '{NO_EXCEPTION, vals[0] ^ vals[1]};
             O_floatAnd:   result = '{NO_EXCEPTION, vals[0] & vals[1]};
             O_floatOr:   result = '{NO_EXCEPTION, vals[0] | vals[1]};
@@ -417,9 +415,6 @@ package EmulationDefs;
 
 
             O_floatConv32fromU32:  result = widenFP(TMP_int64toFP32(Word'(vals[0]), 0, rd));
-
-                                    // result = fp32toInt32(vals[0], rd, 0);
-
 
             default: $fatal(2, "Unknown operation %p", ins.def.o);
         endcase
@@ -507,7 +502,7 @@ package EmulationDefs;
         assert (!$isunknown(value)) else $error("Writing unknown value!");
         state.floatRegs[regNum] = value;
     endfunction
-    
+
 
     function automatic void writeSysReg(ref CpuState state, input int regNum, input Mword value);
         // SR_SET

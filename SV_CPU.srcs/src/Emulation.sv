@@ -8,7 +8,7 @@ package Emulation;
     import EmulationMemories::*;
     import Arith::*;
     import Arith64::*;
-    
+
 
     class Emulator;
         Mword ip;
@@ -105,26 +105,26 @@ package Emulation;
             Translation foundTr[$] = programMappings.find with (item.vadr == getPageBaseM(vadr));
 
             if (!cregs.memControl.enableMMU) begin
-                return '{present: 1, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
+                return '{present: 1, asid: 0, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
             end
             else if (foundTr.size() == 0) begin
                 return DEFAULT_TRANSLATION;
             end
             else
-                return '{present: 1, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
+                return '{present: 1, asid: 0, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
         endfunction
 
         function automatic Translation translateDataAddress(input Mword vadr);
             Translation foundTr[$] = dataMappings.find with (item.vadr == getPageBaseM(vadr));
 
             if (!cregs.memControl.enableMMU) begin
-                return '{present: 1, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
+                return '{present: 1, asid: 0, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
             end
             else if (foundTr.size() == 0) begin
                 return DEFAULT_TRANSLATION;
             end
             else
-                return '{present: 1, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
+                return '{present: 1, asid: 0, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
         endfunction
 
 

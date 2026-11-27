@@ -76,7 +76,10 @@ package ControlRegisters;
         } memControl = 0;
         
         
-        
+            // 11
+            Mword memTranslationDef; // Current ASID
+
+
         
     } CpuControlRegisters;
     
@@ -93,9 +96,10 @@ package ControlRegisters;
         cregs.fpStatus = arr[8];
         
         cregs.memControl = arr[10];
+        cregs.memTranslationDef = arr[11];
     endfunction
-    
-    
+
+
     function automatic void syncArrayFromCregs(ref Mword arr[32], CpuControlRegisters cregs);
         arr[0] = cregs.deviceID;
         arr[1] = cregs.currentStatus;
@@ -108,6 +112,7 @@ package ControlRegisters;
         arr[8] = cregs.fpStatus;
         
         arr[10] = cregs.memControl;
+        arr[11] = cregs.memTranslationDef;
     endfunction   
     
     

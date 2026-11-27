@@ -230,26 +230,26 @@ package Testing;
         DataLineDesc cachedDesc = '{allowed: 1, canRead: 1, canWrite: 1, canExec: 0, cached: 1};
         DataLineDesc uncachedDesc = '{allowed: 1, canRead: 1, canWrite: 1, canExec: 0, cached: 0};
 
-        Translation physDataPage0 = '{present: 1, vadr: 0, desc: cachedDesc, padr: 0};
-        Translation physDataPage1 = '{present: 1, vadr: PAGE_SIZE, desc: cachedDesc, padr: 4096};
-        Translation physDataPage2000 = '{present: 1, vadr: 'h2000, desc: cachedDesc, padr: 'h2000};
+        Translation physDataPage0 = '{present: 1, asid: 0, vadr: 0, desc: cachedDesc, padr: 0};
+        Translation physDataPage1 = '{present: 1, asid: 0, vadr: PAGE_SIZE, desc: cachedDesc, padr: 4096};
+        Translation physDataPage2000 = '{present: 1, asid: 0, vadr: 'h2000, desc: cachedDesc, padr: 'h2000};
 
-        Translation physDataPageUnc = '{present: 1, vadr: 'h40000000, desc: uncachedDesc, padr: 'h40000000};
+        Translation physDataPageUnc = '{present: 1, asid: 0, vadr: 'h40000000, desc: uncachedDesc, padr: 'h40000000};
 
-        Translation outputPage0 = '{present: 1, vadr: 'h4000, desc: cachedDesc, padr: 'h4000};
+        Translation outputPage0 = '{present: 1, asid: 0, vadr: 'h4000, desc: cachedDesc, padr: 'h4000};
 
-        Translation physDataPageAlt0 = '{present: 1, vadr: 0 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 0};
-        Translation physDataPageAlt1 = '{present: 1, vadr: PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 4096};
-        Translation physDataPageAlt2000 = '{present: 1, vadr: 'h2000 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 'h2000};
+        Translation physDataPageAlt0 = '{present: 1, asid: 0, vadr: 0 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 0};
+        Translation physDataPageAlt1 = '{present: 1, asid: 0, vadr: PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 4096};
+        Translation physDataPageAlt2000 = '{present: 1, asid: 0, vadr: 'h2000 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 'h2000};
 
-        Translation outputPageAlt0 = '{present: 1, vadr: 'h4000 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 'h4000};
+        Translation outputPageAlt0 = '{present: 1, asid: 0, vadr: 'h4000 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 'h4000};
     
 
         // Mapped to nonexistent memory
-        Translation nonexistentPage = '{present: 1, vadr: 'ha000, desc: cachedDesc, padr: DATA_P_NONEXISTENT};
+        Translation nonexistentPage = '{present: 1, asid: 0, vadr: 'ha000, desc: cachedDesc, padr: DATA_P_NONEXISTENT};
         
         // Mapped to correct memory but not allowed to read
-        Translation disallowedPage = '{present: 1, vadr: 'h9000, desc: '{allowed: 0, canRead: 0, canWrite: 0, canExec: 0, cached: 1}, padr: 0};
+        Translation disallowedPage = '{present: 1, asid: 0, vadr: 'h9000, desc: '{allowed: 0, canRead: 0, canWrite: 0, canExec: 0, cached: 1}, padr: 0};
 
         // vadr 'h8000 - not mapped 
 
@@ -270,23 +270,23 @@ package Testing;
     function automatic void Ins_prefetchForTest(ref GlobalParams params);
         DataLineDesc cachedDesc = '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 1};
 
-        Translation physInsPage0 = '{present: 1, vadr: 0, desc: cachedDesc, padr: 0};
-        Translation physInsPage1 = '{present: 1, vadr: PAGE_SIZE, desc: cachedDesc, padr: PAGE_SIZE};
-        Translation physInsPage2 = '{present: 1, vadr: 2*PAGE_SIZE, desc: cachedDesc, padr: 2*PAGE_SIZE};
-        Translation physInsPage3 = '{present: 1, vadr: 3*PAGE_SIZE, desc: cachedDesc, padr: 3*PAGE_SIZE};
-        Translation physInsPage4 = '{present: 1, vadr: 4*PAGE_SIZE, desc: cachedDesc, padr: 4*PAGE_SIZE};
+        Translation physInsPage0 = '{present: 1, asid: 0, vadr: 0, desc: cachedDesc, padr: 0};
+        Translation physInsPage1 = '{present: 1, asid: 0, vadr: PAGE_SIZE, desc: cachedDesc, padr: PAGE_SIZE};
+        Translation physInsPage2 = '{present: 1, asid: 0, vadr: 2*PAGE_SIZE, desc: cachedDesc, padr: 2*PAGE_SIZE};
+        Translation physInsPage3 = '{present: 1, asid: 0, vadr: 3*PAGE_SIZE, desc: cachedDesc, padr: 3*PAGE_SIZE};
+        Translation physInsPage4 = '{present: 1, asid: 0, vadr: 4*PAGE_SIZE, desc: cachedDesc, padr: 4*PAGE_SIZE};
 
-        Translation physInsPageAlt0 = '{present: 1, vadr: 0 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 0};
-        Translation physInsPageAlt2 = '{present: 1, vadr: 2*PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 2*PAGE_SIZE};
-        Translation physInsPageAlt3 = '{present: 1, vadr: 3*PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 3*PAGE_SIZE};
-        Translation physInsPageAlt4 = '{present: 1, vadr: 4*PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 4*PAGE_SIZE};
+        Translation physInsPageAlt0 = '{present: 1, asid: 0, vadr: 0 + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 0};
+        Translation physInsPageAlt2 = '{present: 1, asid: 0, vadr: 2*PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 2*PAGE_SIZE};
+        Translation physInsPageAlt3 = '{present: 1, asid: 0, vadr: 3*PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 3*PAGE_SIZE};
+        Translation physInsPageAlt4 = '{present: 1, asid: 0, vadr: 4*PAGE_SIZE + VIRTUAL_OFFSET_TLB_MISS, desc: cachedDesc, padr: 4*PAGE_SIZE};
 
 
         // Mapped to nonexistent memory
-        Translation nonexistentPage = '{present: 1, vadr: 'ha000, desc: cachedDesc, padr: PROG_P_NONEXISTENT};
+        Translation nonexistentPage = '{present: 1, asid: 0, vadr: 'ha000, desc: cachedDesc, padr: PROG_P_NONEXISTENT};
         
         // Mapped to correct memory but not allowed to read
-        Translation disallowedPage = '{present: 1, vadr: 'h9000, desc: '{allowed: 0, canRead: 0, canWrite: 0, canExec: 0, cached: 1}, padr: 0};
+        Translation disallowedPage = '{present: 1, asid: 0, vadr: 'h9000, desc: '{allowed: 0, canRead: 0, canWrite: 0, canExec: 0, cached: 1}, padr: 0};
 
         // vadr 'h8000 - not mapped 
 
