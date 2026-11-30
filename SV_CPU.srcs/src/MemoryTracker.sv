@@ -27,13 +27,13 @@
 
                 if (isCacheInvIns(ins)) begin
 
-                        $error("Add inv: %p", ins);
+                   //     $error("Add inv: %p", ins);
                     addInvalidation(id, effAdr);
                     return;
                 end
 
                 if (isNoAccessIns(ins)) begin
-                    $error("ad non alloc: %p", ins);
+                  //  $error("ad non alloc: %p", ins);
                     addNoAccess(id, effAdr);
                     return;
                 end

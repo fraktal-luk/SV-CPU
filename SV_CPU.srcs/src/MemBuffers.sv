@@ -111,7 +111,7 @@ module StoreQueue
     function automatic logic appliesU(input UopName uname);        
         return (
             (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname))  
-         || (IS_LOAD_QUEUE && isLoadUop(uname)) 
+         || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
     endfunction
