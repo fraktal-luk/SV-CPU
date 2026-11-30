@@ -787,8 +787,8 @@ module AbstractCore
 
 
     task automatic preloadForTest();
-        renamedEmul.initCore(globalParams.initialCregs, globalParams.preloadedInsTlbL2, globalParams.preloadedDataTlbL2);
-        retiredEmul.initCore(globalParams.initialCregs, globalParams.preloadedInsTlbL2, globalParams.preloadedDataTlbL2);
+        renamedEmul.initCore(globalParams.initialCregs, globalParams.insPageMap, globalParams.dataPageMap);
+        retiredEmul.initCore(globalParams.initialCregs, globalParams.insPageMap, globalParams.dataPageMap);
 
         syncRegsFromRetiredCregs();
         syncCurrentConfigFromRegs();

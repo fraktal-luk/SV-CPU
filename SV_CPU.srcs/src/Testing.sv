@@ -164,14 +164,14 @@ package Testing;
         CpuControlRegisters initialCregs;
 
         Translation preloadedInsTlbL1[$] = '{};
-        Translation preloadedInsTlbL2[$] = '{};
+        Translation insPageMap[$] = '{};
         
         Dword copiedInsPages[];
         Dword preloadedInsWays[];
         
         Translation preloadedDataTlbL1[$] = '{};
-        Translation preloadedDataTlbL2[$] = '{};
-        
+        Translation dataPageMap[$] = '{};
+
         Dword copiedDataPages[];
         Dword preloadedDataWays[];
     } GlobalParams;
@@ -258,7 +258,7 @@ package Testing;
                                             nonexistentPage, disallowedPage
                                         };
 
-        params.preloadedDataTlbL2 = '{physDataPage0, physDataPage1, physDataPage2000, outputPage0, physDataPageUnc,
+        params.dataPageMap = '{physDataPage0, physDataPage1, physDataPage2000, outputPage0, physDataPageUnc,
                                         physDataPageAlt0, physDataPageAlt1, physDataPageAlt2000, outputPageAlt0,
                                             nonexistentPage, disallowedPage
                                         };
@@ -295,7 +295,7 @@ package Testing;
                                         nonexistentPage, disallowedPage
                                     };
 
-        params.preloadedInsTlbL2 = '{physInsPage0, physInsPage1, physInsPage2, physInsPage3, physInsPage4,
+        params.insPageMap = '{physInsPage0, physInsPage1, physInsPage2, physInsPage3, physInsPage4,
                                         physInsPageAlt0, physInsPageAlt2, physInsPageAlt3, physInsPageAlt4,
                                         nonexistentPage, disallowedPage
                                     };

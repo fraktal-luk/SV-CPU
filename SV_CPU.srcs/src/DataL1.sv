@@ -141,7 +141,7 @@ module DataL1(
     endtask
 
     function automatic void preloadForTest();
-        tlb.preloadTlbForTest(AbstractCore.globalParams.preloadedDataTlbL1, AbstractCore.globalParams.preloadedDataTlbL2);
+        tlb.preloadTlbForTest(AbstractCore.globalParams.preloadedDataTlbL1, AbstractCore.globalParams.dataPageMap);
         dataArray.preloadArrayForTest();
     endfunction
 

@@ -141,7 +141,7 @@ module InstructionL1(
 
 
     function automatic void preloadForTest();
-        tlb.preloadTlbForTest(AbstractCore.globalParams.preloadedInsTlbL1, AbstractCore.globalParams.preloadedInsTlbL2);
+        tlb.preloadTlbForTest(AbstractCore.globalParams.preloadedInsTlbL1, AbstractCore.globalParams.insPageMap);
         insArray.preloadForTest();
     endfunction
 

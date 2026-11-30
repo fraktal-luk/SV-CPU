@@ -83,7 +83,7 @@ module ArchDesc0();
 
         setTestMemories(name, emul.progMem, emul.dataMem, handlers);
 
-        emul.initCore(gp.initialCregs, gp.preloadedInsTlbL2, gp.preloadedDataTlbL2);
+        emul.initCore(gp.initialCregs, gp.insPageMap, gp.dataPageMap);
 
         for (int iter = 0; 1; iter++) begin
             if (iter == 3) begin 
@@ -116,7 +116,7 @@ module ArchDesc0();
         emul.dataMem = new();
         setTestMemories({prefix, name}, emul.progMem, emul.dataMem, handlers);
 
-        emul.initCore(gp.initialCregs, gp.preloadedInsTlbL2, gp.preloadedDataTlbL2);
+        emul.initCore(gp.initialCregs, gp.insPageMap, gp.dataPageMap);
         emul.resetSignal();
 
         performEmul(emul);
