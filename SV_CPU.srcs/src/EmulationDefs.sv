@@ -160,6 +160,10 @@ package EmulationDefs;
     endfunction
 
 
+    function automatic isNoAccessIns(input AbstractInstruction ins);
+        return ins.def.o inside {O_adrTranslate, O_prefData, O_prefIns};
+    endfunction
+
     function automatic logic isSysIns(input AbstractInstruction ins); // excluding sys load
         return ins.def.o inside {O_fetchError, O_fpDisabled,    O_undef,   O_error,  O_call,  O_dbcall, O_sync, O_retE, O_retI, O_replay, O_halt, O_send,     O_sysStore};
     endfunction

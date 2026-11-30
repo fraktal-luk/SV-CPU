@@ -354,7 +354,7 @@ module AbstractCore
             renamedEmul.drain();
             renamedEmul.catchDbTrap();
 
-            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins))
+            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins))
                 memTracker.add(id, ii.mainUop, ins, argVals, tr.padr); // DB
 
             if (isBranchIns(ins))
@@ -642,7 +642,7 @@ module AbstractCore
         if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop)) writeBuffer.add(id, abnormal);
 
         // RET: free DB queues
-        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop))
+        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || isNoAccessUop(mainUop))
             memTracker.remove(id);
 
         branchTracker.updateBpState(insInfo);

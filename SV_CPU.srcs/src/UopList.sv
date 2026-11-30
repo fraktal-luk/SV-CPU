@@ -393,6 +393,9 @@ package UopList;
                             UOP_mem_invTlbAsid, UOP_memInvTlbVadr, UOP_memInvTlbAsidVadr, UOP_mem_invTlbAll};
     endfunction
 
+    function automatic logic isNoAccessUop(input UopName name);
+        return name inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns};
+    endfunction
 
     function automatic logic isMemUop(input UopName name);
         return isLoadMemUop(name) || isStoreMemUop(name) || isMemBarrierUop(name) ||
