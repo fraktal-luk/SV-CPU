@@ -7,6 +7,10 @@ $start
 
 	tr    r10, r1
 
+	prefd r0, r10
+
+	prefi r0, r10
+
 
     ;    "tr":           '{F_int1R, P_intMem, S_translate, T_translate, O_adrTranslate},
 

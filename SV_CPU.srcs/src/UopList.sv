@@ -108,7 +108,8 @@ package UopList;
 
 
             UOP_mem_translate,
-
+                UOP_mem_prefData,
+                UOP_mem_prefIns,
 
          UOP_mem_lds,
          UOP_mem_sts,
@@ -238,7 +239,8 @@ package UopList;
             "mb_st_bf": UOP_mem_mb_st_bf,
 
             "tr": UOP_mem_translate,
-
+            "prefd": UOP_mem_prefData,
+            "prefi": UOP_mem_prefIns,
 
 
         "lds":        UOP_mem_lds,
@@ -368,7 +370,7 @@ package UopList;
 
     function automatic logic isMemUop(input UopName name);
         return isLoadMemUop(name) || isStoreMemUop(name) || isMemBarrierUop(name) ||
-            (name == UOP_mem_translate);
+            (name inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns});
     endfunction
 
     function automatic logic isStoreUop(input UopName name);

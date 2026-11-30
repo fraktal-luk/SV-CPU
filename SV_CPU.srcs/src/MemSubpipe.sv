@@ -143,7 +143,7 @@ module MemSubpipe#()
 
         res.info.size = trSize;
 
-            res.noAlloc = (uname inside {UOP_mem_translate});
+            res.noAlloc = (uname inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns});
 
         res.store = isStoreUop(uname);
         res.sys = isLoadSysUop(uname) || isStoreSysUop(uname);
@@ -402,6 +402,10 @@ module MemSubpipe#()
             res.result = cacheResp.data;
             insMap.setActualResult(uid, res.result);
                 $error("tr gets value: %p", cacheResp.data);
+        end
+        else if (decUname(uid) inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+            res.status = ES_OK;
+                $error("pref done: %p", uid);
         end
         else if (isLoadMemUop(decUname(uid))) begin
             // First run of block-crossing load?
