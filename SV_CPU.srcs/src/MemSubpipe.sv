@@ -143,7 +143,7 @@ module MemSubpipe#()
 
         res.info.size = trSize;
 
-            res.noAlloc = (uname inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns});
+            res.noAlloc = (uname inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns}) || isCacheInvUop(uname);
 
         res.store = isStoreUop(uname);
         res.sys = isLoadSysUop(uname) || isStoreSysUop(uname);

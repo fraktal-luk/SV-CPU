@@ -587,14 +587,6 @@ package InsDefs;
 
         "prefi":        '{F_int1R, P_intMem, S_prefIns, T_prefIns, O_prefIns},
 
-/*
-            O_invData, O_invDataAll, O_invInstruction, O_invInstructionAll,
-            O_invTlbAsid, O_invTlbVadr, O_invTlbAsidVadr, O_invTlbAll,
-
-            O_adrTranslate,
-
-            O_prefData, O_prefIns,
-*/
 
         "lds":        '{F_sysLoad,  P_sysMem,  S_sysLoad, T_none, O_sysLoad},
         "sts":        '{F_sysStore, P_sysMem,  S_sysStore, T_none, O_sysStore},

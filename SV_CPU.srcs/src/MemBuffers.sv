@@ -110,7 +110,7 @@ module StoreQueue
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)))  
+            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname))  
          || (IS_LOAD_QUEUE && isLoadUop(uname)) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
@@ -281,7 +281,7 @@ module TmpSubSq();
         AccessSize loadSize = aDesc.info.size;
         UopPacket res;
         SqEntry found[$] = entries.find with ( item.mid != -1 && item.mid < id 
-                                            && item.translation.present && !item.accessDesc.sys && !item.suppress // NOTE: suppress means failed st cond
+                                            && item.translation.present && !item.accessDesc.sys && !item.suppress && !item.invalidate // NOTE: suppress means failed st cond
                                             && memOverlap(item.translation.padr, item.accessDesc.info.size, tr.padr, loadSize));
         SqEntry fwEntry;
 
@@ -334,13 +334,15 @@ module TmpSubSq();
 
         if (isMemBarrierUop(decMainUop(mid))) return;
 
+        if (isCacheInvUop(decMainUop(mid))) return;
+
         assert (tr[0].adr === adr && tr[0].val === value) else $error("Wrong store: Mop %d, %d@%d\n%p\n%p", mid, value, adr, tr[0],  StoreQueue.insMap.get(mid));
     endfunction
 
     function automatic void updateEntry(ref SqEntry entry, input UopPacket p, input Translation tr, input AccessDesc desc);
         UopName uname = decUname(p.uid);
 
-        if (isStoreUop(uname)) begin
+        if (isStoreUop(uname)  || isCacheInvUop(uname)) begin
             entry.accessDesc = desc;
             entry.translation = tr;
         end
@@ -397,6 +399,8 @@ module TmpSubSq();
             barrierFw: isMemBarrierUop(decMainUop(mid)),
             waitCond: isStoreRelUop(decMainUop(mid)),
             suppress: 0,
+
+            invalidate: isCacheInvUop(decMainUop(mid)),
 
             committed: 0,
             error: 0,
@@ -536,6 +540,7 @@ module TmpSubLq();
             barrierFw: 0,
             waitCond: 0,
             suppress: 0,
+            invalidate: 0,
 
             committed: 0,
             error: 0,

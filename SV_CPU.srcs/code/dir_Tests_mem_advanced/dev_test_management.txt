@@ -12,6 +12,9 @@ $start
 	prefi r0, r10
 
 
+	invd r0, r10
+
+
     ;    "tr":           '{F_int1R, P_intMem, S_translate, T_translate, O_adrTranslate},
 
     ;    "prefd":        '{F_int1R, P_intMem, S_prefData, T_prefData, O_prefData},
