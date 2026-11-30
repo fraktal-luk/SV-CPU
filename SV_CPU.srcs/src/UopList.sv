@@ -107,6 +107,9 @@ package UopList;
             UOP_mem_mb_st_bf,
 
 
+            UOP_mem_translate,
+
+
          UOP_mem_lds,
          UOP_mem_sts,
         
@@ -234,6 +237,10 @@ package UopList;
             "mb_st_f":  UOP_mem_mb_st_f,
             "mb_st_bf": UOP_mem_mb_st_bf,
 
+            "tr": UOP_mem_translate,
+
+
+
         "lds":        UOP_mem_lds,
         "sts":        UOP_mem_sts,
         
@@ -360,7 +367,8 @@ package UopList;
     endfunction
 
     function automatic logic isMemUop(input UopName name);
-        return isLoadMemUop(name) || isStoreMemUop(name) || isMemBarrierUop(name);
+        return isLoadMemUop(name) || isStoreMemUop(name) || isMemBarrierUop(name) ||
+            (name == UOP_mem_translate);
     endfunction
 
     function automatic logic isStoreUop(input UopName name);
@@ -474,6 +482,7 @@ package UopList;
          UOP_mem_lda,
          UOP_mem_stc,
 
+            UOP_mem_translate,
 
          UOP_mem_lds,
         

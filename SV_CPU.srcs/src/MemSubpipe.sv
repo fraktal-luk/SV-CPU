@@ -133,11 +133,17 @@ module MemSubpipe#()
 
         if (!p.active) return res;
 
+            if (uname == UOP_mem_translate) begin
+                $error("Mem tranalte: %p", p.uid);
+            end
+
         res.active = 1;
 
         res.invalid = !isStoreSysUop(uname) && !isLoadSysUop(uname) && !virtualAddressValid(adr);
 
         res.info.size = trSize;
+
+            res.noAlloc = (uname inside {UOP_mem_translate});
 
         res.store = isStoreUop(uname);
         res.sys = isLoadSysUop(uname) || isStoreSysUop(uname);
@@ -391,7 +397,13 @@ module MemSubpipe#()
         assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
         // No misses or special actions, typical load/store
-        if (isLoadMemUop(decUname(uid))) begin
+        if (decUname(uid) == UOP_mem_translate) begin
+            res.status = ES_OK;
+            res.result = cacheResp.data;
+            insMap.setActualResult(uid, res.result);
+                $error("tr gets value: %p", cacheResp.data);
+        end
+        else if (isLoadMemUop(decUname(uid))) begin
             // First run of block-crossing load?
             if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
                 res.memClass = MC_UPPER_B;
@@ -409,7 +421,7 @@ module MemSubpipe#()
                         res.status = ES_INSTANT_REPLAY;
                         res.result = 0; // TMP
                     end
-                    else if (sqResp.status == ES_SQ_MISS) begin   
+                    else if (sqResp.status == ES_SQ_MISS) begin
                         res.status = ES_SQ_MISS;
                         res.result = 0; // TMP
                     end

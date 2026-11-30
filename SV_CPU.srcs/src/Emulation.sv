@@ -176,6 +176,8 @@ package Emulation;
 
                 O_sysLoad: result = coreState.sysRegs[adr];
 
+                O_adrTranslate: result = adr;
+
                 default: ;
             endcase
 
