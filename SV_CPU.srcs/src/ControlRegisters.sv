@@ -13,7 +13,7 @@ package ControlRegisters;
         struct packed {
             Word resA;
 
-            logic       enBreakpoint;
+            logic       enableBreakpoint;
             logic [9:0] resB;
             
             logic       dbStep;

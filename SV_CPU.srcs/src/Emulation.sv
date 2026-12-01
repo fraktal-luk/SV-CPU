@@ -356,6 +356,8 @@ package Emulation;
             Mword3 args = getArgs(this.coreState.intRegs, this.coreState.floatRegs, ins.sources, fmtSpec.typeSpec);
             MemoryWrite writeToDo = '{default: 0};
 
+            logic enableBrk = cregs.currentStatus.enableBreakpoint;
+
             logic[1:0] rm = cregs.fpStatus.roundingMode;
 
             this.ip = adr;
@@ -373,8 +375,9 @@ package Emulation;
             end
             
             // Don't set if exception happened
-            status.dbEventPending = cregs.currentStatus.dbStep && !status.exceptionRaised;
-            
+            status.dbEventPending = (cregs.currentStatus.dbStep && !status.exceptionRaised) //;
+                                    || (enableBrk && (adr == cregs.breakpointAdr) && !status.exceptionRaised);
+
             if (isSysIns(ins))
                 performSys(adr, ins, args);
             
