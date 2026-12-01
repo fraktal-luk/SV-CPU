@@ -12,8 +12,9 @@ package ControlRegisters;
         // 1
         struct packed {
             Word resA;
-            
-            logic [10:0] resB;
+
+            logic       enBreakpoint;
+            logic [9:0] resB;
             
             logic       dbStep;
             
@@ -79,6 +80,8 @@ package ControlRegisters;
             // 11
             Mword memTranslationDef; // Current ASID
 
+            // 14
+            Mword breakpointAdr;
 
         
     } CpuControlRegisters;
@@ -97,6 +100,8 @@ package ControlRegisters;
         
         cregs.memControl = arr[10];
         cregs.memTranslationDef = arr[11];
+
+        cregs.breakpointAdr = arr[14];
     endfunction
 
 
@@ -113,6 +118,8 @@ package ControlRegisters;
         
         arr[10] = cregs.memControl;
         arr[11] = cregs.memTranslationDef;
+
+        arr[14] = cregs.breakpointAdr;
     endfunction   
     
     

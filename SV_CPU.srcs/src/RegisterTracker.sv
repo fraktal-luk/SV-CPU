@@ -172,10 +172,9 @@
         endfunction
 
         function automatic void commit(input UopName name, input int dest, input WriterId id, input abnormal);
-                if (id.m == 1986) begin
-                    $display("Committin 1986. abn = %p", abnormal);
-                end
-
+                // if (id.m == 1986) begin
+                //     $display("Committin 1986. abn = %p", abnormal);
+                // end
 
             if (uopHasIntDest(name)) ints.commit(dest, id, !abnormal);      
             if (uopHasFloatDest(name)) floats.commit(dest, id, !abnormal);

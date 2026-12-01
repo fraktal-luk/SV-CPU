@@ -60,7 +60,12 @@ module AbstractCore
     //..............................
     struct {
         logic enableMmu = 0;
+        
         logic dbStep = 0;
+
+        logic enableBreakpoint = 0;
+        Mword breakpointAdr = 0;
+
         logic enableFP = 0;
         RoundingMode rm = RM_Even;
         logic enTrapInv = 0;
@@ -816,7 +821,12 @@ module AbstractCore
     // Call every time sys regs are set
     function automatic void syncCurrentConfigFromRegs();
         CurrentConfig.enableMmu <= sysUnit.sysRegs[10][0];
+        
         CurrentConfig.dbStep <= sysUnit.sysRegs[1][20];
+
+        CurrentConfig.enableBreakpoint <= sysUnit.sysRegs[1][31];
+        CurrentConfig.breakpointAdr <= sysUnit.sysRegs[14];
+
         CurrentConfig.enableFP <= sysUnit.sysRegs[8][15];
         CurrentConfig.rm <= RoundingMode'(sysUnit.sysRegs[8][13:12]);
         CurrentConfig.enTrapInv <= sysUnit.sysRegs[8][10];
