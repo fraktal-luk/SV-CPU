@@ -380,6 +380,8 @@ module AbstractCore
         ProgramEvent etype = renamedEmul.status.eventType;
         InstructionInfo ii = initInsInfo(id, adr, opSlot.bits, ins, opSlot.first);
 
+        logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
+
         if (evt != PE_NONE) begin
             ii.exception = 1;
             ii.staticEvt = 1;
@@ -392,7 +394,9 @@ module AbstractCore
             ii.exception = 1;
             ii.hwEventType = eventFromUop(ii.mainUop);
         end
-        else if (CurrentConfig.dbStep) begin 
+        else if (CurrentConfig.dbStep
+                    || matchesBreakpoint
+                ) begin 
             ii.hwEventType = PE_EXT_DEBUG;
         end
 
@@ -478,14 +482,19 @@ module AbstractCore
 
 
     function automatic void TMP_checkCtrl(input InsId theId, input InstructionInfo ii);
+        logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
+
         if (eventUnit.general.id == theId) begin
             assert (ii.refetch || ii.exception || isStaticEventUop(ii.mainUop)) else $fatal(2, "Event not noted in map\n%p", ii);
         end
         else if (eventUnit.dbEvt.id == theId) begin
-            assert (CurrentConfig.dbStep) else $fatal(2, "DB event detected but flag not set\n%p", ii);
+            assert (CurrentConfig.dbStep
+                    || matchesBreakpoint
+                ) else $fatal(2, "DB event detected but flag not set\n%p", ii);
         end        
         else begin
-            assert (!ii.refetch && !ii.exception && !isStaticEventUop(ii.mainUop) && !ii.emulException && !CurrentConfig.dbStep)
+            assert (!ii.refetch && !ii.exception && !isStaticEventUop(ii.mainUop) && !ii.emulException
+                         && !CurrentConfig.dbStep && !matchesBreakpoint)
             else $fatal(2, "Event in map not registered in HW\n%p", ii);
         end
     endfunction
@@ -497,6 +506,8 @@ module AbstractCore
         logic foundEvent = 0, nonBreakpointEvent = 0;
         int eventSlot = -1;
 
+        logic matchesBreakpoint;
+
         foreach (theRob.prevRow[i]) begin
             InsId theId = theRob.prevRow[i].mid;
             InstructionInfo ii;
@@ -505,6 +516,8 @@ module AbstractCore
             if (foundEvent) $fatal(2, "Committing after breaking op");
 
             ii = insMap.get(theId);
+
+            matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
 
             commitOp(theId);
 
@@ -520,7 +533,7 @@ module AbstractCore
 
             lastRetired <= theId;
 
-            if (isControlUop(ii.mainUop) || ii.refetch || ii.exception || CurrentConfig.dbStep) begin
+            if (isControlUop(ii.mainUop) || ii.refetch || ii.exception || CurrentConfig.dbStep || matchesBreakpoint) begin
                 assert (theRob.prevRowEvent) else $fatal(2, "Event {%d} detected but not known in ROB", theId);
                 foundEvent = 1;
                 nonBreakpointEvent = isControlUop(ii.mainUop) || ii.refetch || ii.exception;
@@ -568,11 +581,14 @@ module AbstractCore
         logic generalEvent = (general.id == info.id);
         logic debugEvent = (dbEvt.id == info.id);
 
+        logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == info.basicData.adr);
+
         logic eventPresent = (
-            CurrentConfig.dbStep || info.refetch || info.dynamicEvt || info.staticEvt || info.silentEvt
+            CurrentConfig.dbStep || matchesBreakpoint || info.refetch || info.dynamicEvt || info.staticEvt || info.silentEvt
         );
 
-        assert ((generalEvent || debugEvent) === eventPresent) else $fatal(2, "Mismatch at op\n%p:\n%p\n dbs %d ", info, general, CurrentConfig.dbStep);
+        assert ((generalEvent || debugEvent) === eventPresent)
+            else $fatal(2, "Mismatch at op\n%p:\n%p\n dbs %d bp %d", info, general, CurrentConfig.dbStep, matchesBreakpoint);
 
         if (eventPresent) begin
             assert ((general.etype == info.hwEventType) || (dbEvt.etype == PE_EXT_DEBUG && info.hwEventType == PE_EXT_DEBUG))

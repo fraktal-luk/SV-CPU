@@ -142,10 +142,19 @@ module EventUnit(input logic clk);
 
     function automatic EventDesc getDbEv();
         OpSlotB foundAny[$] = AbstractCore.stageRename1.arr.find_first with (item.active);
+        //logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
+
+            OpSlotB foundBrk[$] = AbstractCore.stageRename1.arr.find_first with (item.active && (item.adr == AbstractCore.CurrentConfig.breakpointAdr));
 
         if (!AbstractCore.stageRename1.active) return EMPTY_EVENT_DESC;
 
         if (AbstractCore.CurrentConfig.dbStep) return '{1, foundAny[0].mid, PE_EXT_DEBUG};
+        
+        if (AbstractCore.CurrentConfig.enableBreakpoint && (foundBrk.size() > 0)) begin
+                $error("\n BRK! %p\n", foundBrk[0]);
+            return '{1, foundBrk[0].mid, PE_EXT_DEBUG};
+        end
+        
         else return EMPTY_EVENT_DESC;
     endfunction
 
