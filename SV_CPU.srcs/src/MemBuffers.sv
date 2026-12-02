@@ -418,7 +418,8 @@ endmodule
 
 module TmpSubLq();
 
-    LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY, oldestRefetchEntryP0 = LoadQueueHelper::EMPTY_QENTRY, oldestRefetchEntryP1 = LoadQueueHelper::EMPTY_QENTRY;
+    LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY;
+        //, oldestRefetchEntryP0 = LoadQueueHelper::EMPTY_QENTRY, oldestRefetchEntryP1 = LoadQueueHelper::EMPTY_QENTRY;
 
     task automatic verify(input LqEntry entry);
     endtask
@@ -484,19 +485,19 @@ module TmpSubLq();
         LqEntry found[$] = StoreQueue.content.find with (item.mid != -1 && item.refetch);
         LqEntry oldestFound[$] = found.min with (item.mid);
 
-        int foundAgain[$] = StoreQueue.content.find_first_index with (item.mid == oldestRefetchEntry.mid);
-        int foundAgainP0[$] = StoreQueue.content.find_first_index with (item.mid == oldestRefetchEntryP0.mid);            
+        //int foundAgain[$] = StoreQueue.content.find_first_index with (item.mid == oldestRefetchEntry.mid);
+        //int foundAgainP0[$] = StoreQueue.content.find_first_index with (item.mid == oldestRefetchEntryP0.mid);            
 
         if (oldestFound.size() > 0) oldestRefetchEntry <= oldestFound[0];
         else oldestRefetchEntry <= LoadQueueHelper::EMPTY_QENTRY;
 
-        // If wasn't killed in queue, pass on
-        if (foundAgain.size() > 0) oldestRefetchEntryP0 <= oldestRefetchEntry;
-        else oldestRefetchEntryP0 <= LoadQueueHelper::EMPTY_QENTRY;
+        // // If wasn't killed in queue, pass on
+        // if (foundAgain.size() > 0) oldestRefetchEntryP0 <= oldestRefetchEntry;
+        // else oldestRefetchEntryP0 <= LoadQueueHelper::EMPTY_QENTRY;
 
-        // If wasn't killed in queue, pass on
-        if (foundAgainP0.size() > 0) oldestRefetchEntryP1 <= oldestRefetchEntryP0;
-        else oldestRefetchEntryP1 <= LoadQueueHelper::EMPTY_QENTRY;
+        // // If wasn't killed in queue, pass on
+        // if (foundAgainP0.size() > 0) oldestRefetchEntryP1 <= oldestRefetchEntryP0;
+        // else oldestRefetchEntryP1 <= LoadQueueHelper::EMPTY_QENTRY;
     endfunction
 
 
