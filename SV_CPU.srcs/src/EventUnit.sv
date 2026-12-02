@@ -83,6 +83,9 @@ module EventUnit(input logic clk);
         execMemH <= edFromUop(findOldestMemEvt(rn.memImagesTr[0]));
         execRefetchH <= edFromUop(findOldestWithState(ES_REFETCH, rn.memImagesTr[0]));
         lqRefetchH <= edFromLqRefetch(theLq.submod.oldestRefetchEntry.mid);
+
+            assert (theLq.submod.oldestRefetchEntry.mid == theLq.submod.oldestSovId) else $error("__Dfference: %p, %p",
+                    theLq.submod.oldestRefetchEntry.mid, theLq.submod.oldestSovId);
     end
 
 

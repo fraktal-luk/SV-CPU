@@ -418,10 +418,34 @@ endmodule
 
 module TmpSubLq();
 
+
+        typedef struct {
+            InsId storeMid;
+            Mword storeAdr;
+            InsId loadMid;
+            Mword loadAdr;
+            Mword memAdr;
+        } SovDesc;
+
+        SovDesc sovTable[$];
+
     LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY;
         //, oldestRefetchEntryP0 = LoadQueueHelper::EMPTY_QENTRY, oldestRefetchEntryP1 = LoadQueueHelper::EMPTY_QENTRY;
+    InsId oldestSovId = -1;
+
 
     task automatic verify(input LqEntry entry);
+        int found[$] = sovTable.find_first_index with (item.loadMid == entry.mid);
+
+        if (found.size() > 0) begin
+            $error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
+            sovTable.delete(found[0]);
+        end
+
+        // if (sovTable.size() > 0 && sovTable[0].loadMid == entry.mid) begin
+        //     $error("Committing SOV: %p", sovTable[0]);
+        //     sovTable.pop_front();
+        // end
     endtask
 
     task automatic readImpl();
@@ -485,20 +509,17 @@ module TmpSubLq();
         LqEntry found[$] = StoreQueue.content.find with (item.mid != -1 && item.refetch);
         LqEntry oldestFound[$] = found.min with (item.mid);
 
-        //int foundAgain[$] = StoreQueue.content.find_first_index with (item.mid == oldestRefetchEntry.mid);
-        //int foundAgainP0[$] = StoreQueue.content.find_first_index with (item.mid == oldestRefetchEntryP0.mid);            
+        InsId mid = -1;
 
         if (oldestFound.size() > 0) oldestRefetchEntry <= oldestFound[0];
         else oldestRefetchEntry <= LoadQueueHelper::EMPTY_QENTRY;
 
-        // // If wasn't killed in queue, pass on
-        // if (foundAgain.size() > 0) oldestRefetchEntryP0 <= oldestRefetchEntry;
-        // else oldestRefetchEntryP0 <= LoadQueueHelper::EMPTY_QENTRY;
+            if (oldestFound.size() > 0) mid = oldestFound[0].mid;
 
-        // // If wasn't killed in queue, pass on
-        // if (foundAgainP0.size() > 0) oldestRefetchEntryP1 <= oldestRefetchEntryP0;
-        // else oldestRefetchEntryP1 <= LoadQueueHelper::EMPTY_QENTRY;
+        oldestSovId <= mid;
+
     endfunction
+
 
 
     function automatic UopPacket scanLoadQueue(ref LqEntry entries[LQ_SIZE], input InsId id, input Dword padr, input AccessSize trSize);
@@ -507,7 +528,15 @@ module TmpSubLq();
 
         if (found.size() == 0) return EMPTY_UOP_PACKET;
 
-        foreach (found[i]) entries[found[i]].refetch = 1; // Mark which entries have a sotre order violation
+        foreach (found[i]) begin
+            Mword sAdr = AbstractCore.insMap.get(id).basicData.adr;
+            Mword lAdr = AbstractCore.insMap.get(entries[found[i]].mid).basicData.adr;
+            SovDesc desc = '{id, sAdr, entries[found[i]].mid, lAdr, 'x};
+
+            sovTable.push_back(desc);
+
+            entries[found[i]].refetch = 1; // Mark which entries have a sotre order violation
+        end
 
         begin // 'active' indicates that some match has happened without further details
             int oldestFound[$] = found.min with (entries[item].mid);
@@ -549,6 +578,11 @@ module TmpSubLq();
         };
     endfunction
 
+
+
+    function automatic void clearSovTable();
+        sovTable.delete();
+    endfunction
 endmodule
 
 

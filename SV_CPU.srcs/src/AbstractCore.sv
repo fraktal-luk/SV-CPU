@@ -803,6 +803,8 @@ module AbstractCore
         theRob.trg <= IP_RESET;
         eventUnit.lateEventInfo <= RESET_EVENT;
 
+            theLq.submod.clearSovTable();
+
         writeBuffer.clear();
     endtask
 
