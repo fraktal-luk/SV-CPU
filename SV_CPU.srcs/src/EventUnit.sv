@@ -151,7 +151,7 @@ module EventUnit(input logic clk);
         if (AbstractCore.CurrentConfig.dbStep) return '{1, foundAny[0].mid, PE_EXT_DEBUG};
         
         if (AbstractCore.CurrentConfig.enableBreakpoint && (foundBrk.size() > 0)) begin
-                $error("\n BRK! %p\n", foundBrk[0]);
+              //  $error("\n BRK! %p\n", foundBrk[0]);
             return '{1, foundBrk[0].mid, PE_EXT_DEBUG};
         end
         
