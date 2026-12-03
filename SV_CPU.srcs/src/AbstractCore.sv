@@ -144,6 +144,9 @@ module AbstractCore
     MemoryNetwork mn();
 
 
+    SovPredictor sovPredictor();
+
+
     //////////////////////////////////////////
     assign lateEventInfo = eventUnit.lateEventInfo;
 
@@ -358,6 +361,23 @@ module AbstractCore
 
             renamedEmul.drain();
             renamedEmul.catchDbTrap();
+
+
+                if (isStoreMemIns(ins)) begin
+                    SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
+
+                    if (desc.size() > 0) $error("STORE matches SOV entry: %p\n   Set %p", desc, id);
+
+                    sovPredictor.registerStore(adr, id);
+                end
+
+                if (isLoadMemIns(ins)) begin
+                    SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
+
+                        InsId storeId = sovPredictor.findStore(adr);
+
+                    if (desc.size() > 0) $error("LOAD matches SOV entry: %p\n   Get %p", desc, storeId);
+                end
 
             if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins))
                 memTracker.add(id, ii.mainUop, ins, argVals, tr.padr); // DB
@@ -804,6 +824,8 @@ module AbstractCore
         eventUnit.lateEventInfo <= RESET_EVENT;
 
             theLq.submod.clearSovTable();
+
+            sovPredictor.clear();
 
         writeBuffer.clear();
     endtask

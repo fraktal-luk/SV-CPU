@@ -445,4 +445,13 @@ package AbstractSim;
         if (isStoreUop(mainUop)) inds.sq = (inds.sq + 1) % (2*SQ_SIZE);
     endfunction
 
+
+        typedef struct {
+            InsId storeMid;
+            Mword storeAdr;
+            InsId loadMid;
+            Mword loadAdr;
+            Mword memAdr;
+        } SovDesc;
+
 endpackage

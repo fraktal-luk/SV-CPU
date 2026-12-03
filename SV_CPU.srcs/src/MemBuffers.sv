@@ -418,15 +418,6 @@ endmodule
 
 module TmpSubLq();
 
-
-        typedef struct {
-            InsId storeMid;
-            Mword storeAdr;
-            InsId loadMid;
-            Mword loadAdr;
-            Mword memAdr;
-        } SovDesc;
-
         SovDesc sovTable[$];
 
     LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY;
@@ -437,8 +428,14 @@ module TmpSubLq();
     task automatic verify(input LqEntry entry);
         int found[$] = sovTable.find_first_index with (item.loadMid == entry.mid);
 
+
         if (found.size() > 0) begin
+            SovDesc desc = sovTable[found[0]];
+
             $error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
+            
+            AbstractCore.sovPredictor.add(desc);
+
             sovTable.delete(found[0]);
         end
 

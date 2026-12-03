@@ -452,4 +452,35 @@ module WriteBuffer();
 endmodule
 
 
+module SovPredictor();
 
+    SovDesc descriptors[$];
+
+
+    function automatic void add(input SovDesc desc);
+        descriptors.push_back(desc);
+    endfunction
+
+
+    function automatic void clear();
+        descriptors.delete();
+    endfunction
+
+
+        function automatic void registerStore(input Mword storeAdr, storeMid);
+            foreach (descriptors[i]) begin
+                if (descriptors[i].storeAdr == storeAdr)
+                    descriptors[i].storeMid = storeMid;
+            end
+        endfunction
+
+
+        function automatic InsId findStore(input Mword loadAdr);
+            int found[$] = descriptors.find_first_index with (item.loadAdr == loadAdr);
+
+            if (found.size() == 0) return -1;
+
+            return descriptors[found[0]].storeMid;
+        endfunction
+
+endmodule
