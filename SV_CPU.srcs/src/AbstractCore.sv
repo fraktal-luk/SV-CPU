@@ -363,22 +363,6 @@ module AbstractCore
             renamedEmul.catchDbTrap();
 
 
-                if (isStoreMemIns(ins)) begin
-                    SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
-
-                    if (desc.size() > 0) $error("STORE matches SOV entry: %p\n   Set %p", desc, id);
-
-                    sovPredictor.registerStore(adr, id);
-                end
-
-                if (isLoadMemIns(ins)) begin
-                    SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
-
-                        InsId storeId = sovPredictor.findStore(adr);
-
-                    if (desc.size() > 0) $error("LOAD matches SOV entry: %p\n   Get %p", desc, storeId);
-                end
-
             if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins))
                 memTracker.add(id, ii.mainUop, ins, argVals, tr.padr); // DB
 
@@ -445,6 +429,8 @@ module AbstractCore
                                             );
         UopInfo mainUinfo;
 
+        Mword adr = ii.basicData.adr;
+
         // Generate info for uops
         mainUinfo.id = '{ii.id, -1};
         mainUinfo.name = ii.mainUop;
@@ -460,6 +446,26 @@ module AbstractCore
         if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
             mainUinfo.barrier = isMemIns(ins) ? renameMarkersBefore.mbF : -1;
         end
+
+
+            if (isStoreMemIns(ins)) begin
+                SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
+
+                if (desc.size() > 0) $error("STORE matches SOV entry: %p\n   Set %p", desc, ii.id);
+
+                sovPredictor.registerStore(adr, ii.id);
+            end
+
+            if (isLoadMemIns(ins)) begin
+                SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
+
+                    InsId storeId = sovPredictor.findStore(adr);
+
+                mainUinfo.memoryDep = storeId;
+
+                if (desc.size() > 0) $error("LOAD matches SOV entry: %p\n   Get %p", desc, storeId);
+            end
+
 
         return mainUinfo;
     endfunction
