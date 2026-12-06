@@ -134,14 +134,14 @@ module IssueQueue
 
         foreach (AbstractCore.mn.uopE0[p]) begin
 
-            if (AbstractCore.mn.uopE0[p].uid.m == 10423) $error("\n\nTHE store op!!\n\n");
+            //if (AbstractCore.mn.uopE0[p].uid.m == 10423) $error("\n\nTHE store op!!\n\n");
 
             if (AbstractCore.mn.uopE0[p].uid == UID_NONE) continue;
 
             foreach (array[i]) begin
                 if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
                     array[i].status = IqActive;
-                   $error("    store unlock:  %p", AbstractCore.mn.uopE0[p].uid);
+                   //$error("    store unlock:  %p", AbstractCore.mn.uopE0[p].uid);
                 end
             end
         end
@@ -302,10 +302,12 @@ module IssueQueue
         InsId memDep = insMap.getU(inUop).memoryDep;
         SlotStatus status = IqActive;
 
+
+        // TODO: if barrier or memDep is being released, set to -1 and don't suspend
+
         if (barrier != -1) status = IqSuspended;
         
         if (memDep != -1) begin
-            $error(" enque load: dep on %p", memDep);
             status = IqSuspended;
         end
 

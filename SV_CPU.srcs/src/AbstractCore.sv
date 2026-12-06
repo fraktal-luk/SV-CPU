@@ -458,51 +458,39 @@ module AbstractCore
         mainUinfo.memoryDep = -1;
 
 
+        if (isStoreMemIns(ins)) begin
+            SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
+            sovPredictor.registerStore(adr, ii.id);
+        end
 
-            // foreach (AbstractCore.mn.uopE0[p]) begin
+        if (isLoadMemIns(ins)) begin
+            SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
+            InsId storeId = sovPredictor.findStore(adr);
 
-            //     if (AbstractCore.mn.uopE0[p].uid.m == 10423) $error("\n\nTHE store op!!\n\n");
+            foreach (AbstractCore.mn.uopE0[p]) begin
+                InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
 
-            //     if (AbstractCore.mn.uopE0[p].uid == UID_NONE) continue;
-
-            //     foreach (array[i]) begin
-            //         if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
-            //             array[i].status = IqActive;
-            //            $error("    store unlock:  %p", AbstractCore.mn.uopE0[p].uid);
-            //         end
-            //     end
-            // end
-
-            if (isStoreMemIns(ins)) begin
-                SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
-
-               // if (desc.size() > 0) $error("STORE matches SOV entry: %p\n   Set %p", desc, ii.id);
-
-                sovPredictor.registerStore(adr, ii.id);
+                // Don't lock if the store is being issued!
+                if (mid == storeId) begin
+                    storeId = -1;
+                end
             end
 
-            if (isLoadMemIns(ins)) begin
-                SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
-
-                    InsId storeId = sovPredictor.findStore(adr);
-
-                    foreach (AbstractCore.mn.uopE0[p]) begin
-                        InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
-
-                        // Don't lock if the store is being issued!
-                        if (mid == storeId) begin
-                            storeId = -1;
-                        end
-                    end
-
-                mainUinfo.memoryDep = storeId;
-
-                //if (desc.size() > 0) $error("LOAD matches SOV entry: %p\n   Get %p", desc, storeId);
-            end
-
+            mainUinfo.memoryDep = storeId;
+        end
 
         return mainUinfo;
     endfunction
+
+
+    function automatic void releasingBarrier(input InsId ba);
+
+    endfunction
+
+
+    function automatic void releasingMemDep(input InsId md);
+
+    endfunction  
 
 
     function automatic UopInfoQ makeUopInfos(input UopInfo mainUinfo, ref int intRegs[$]);
