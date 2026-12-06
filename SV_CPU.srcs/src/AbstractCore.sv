@@ -452,7 +452,8 @@ module AbstractCore
 
         // If unlocking now and latest barrier is being unlocked (or should have been), ignore the barrier
         if (isMemIns(ins)) begin
-            if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
+            //if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
+            if (!releasingBarrier(renameMarkersBefore.mbF)) begin
                 mainUinfo.barrier = renameMarkersBefore.mbF;
             end
         end
@@ -469,16 +470,17 @@ module AbstractCore
             SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
             InsId storeId = sovPredictor.findStore(adr);
 
-            foreach (AbstractCore.mn.uopE0[p]) begin
-                InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
+            // foreach (AbstractCore.mn.uopE0[p]) begin
+            //     InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
 
-                // Don't lock if the store is being issued!
-                if (mid == storeId) begin
-                    storeId = -1;
-                end
-            end
+            //     // Don't lock if the store is being issued!
+            //     if (mid == storeId) begin
+            //         storeId = -1;
+            //     end
+            // end
 
-            mainUinfo.memoryDep = storeId;
+            if (!releasingMemDep(storeId))
+                mainUinfo.memoryDep = storeId;
         end
 
         return mainUinfo;
@@ -491,7 +493,16 @@ module AbstractCore
 
 
     function automatic logic releasingMemDep(input InsId md);
+        foreach (AbstractCore.mn.uopE0[p]) begin
+            InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
 
+            // Don't lock if the store is being issued!
+            if (mid == md) begin
+                return 1;
+            end
+        end
+
+        return 0;
     endfunction  
 
 
