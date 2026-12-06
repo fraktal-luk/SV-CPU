@@ -221,6 +221,8 @@ module AbstractCore
 
             memTracker.flushAll();
             
+                sovPredictor.flushAll();
+
             // CAREFUL: when this happens, commitInds + markers must have been updated by last effecive op.
             // So this must be on a later cycle than update 
             renameInds <= commitInds;    // @INDS
@@ -240,6 +242,8 @@ module AbstractCore
 
             memTracker.flush(branchEventInfo.eventMid);
             
+                sovPredictor.flush(branchEventInfo.eventMid);
+
             renameInds <= causingCP.inds;  // @INDS
             renameMarkersU = causingCP.markers; // @MARKERS
             releaseMarkers(renameMarkersU, 1, latestUnlockingMid); // Don't allow already resolved barriers to come back
@@ -284,6 +288,8 @@ module AbstractCore
 
         // Clear barriers that are becoming outdated
         releaseMarkers(renameMarkersU, barrierUnlocking, barrierUnlockingMid); // @MARKERS
+
+            sovPredictor.releaseLocks();
 
         renameInds <= renameIndsU;
         renameMarkers <= renameMarkersU;
@@ -442,16 +448,35 @@ module AbstractCore
         mainUinfo.resultE = result;
         mainUinfo.argError = 'x;
 
+        mainUinfo.barrier = -1;
+
         // If unlocking now and latest barrier is being unlocked (or should have been), ignore the barrier
         if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
             mainUinfo.barrier = isMemIns(ins) ? renameMarkersBefore.mbF : -1;
         end
 
+        mainUinfo.memoryDep = -1;
+
+
+
+            // foreach (AbstractCore.mn.uopE0[p]) begin
+
+            //     if (AbstractCore.mn.uopE0[p].uid.m == 10423) $error("\n\nTHE store op!!\n\n");
+
+            //     if (AbstractCore.mn.uopE0[p].uid == UID_NONE) continue;
+
+            //     foreach (array[i]) begin
+            //         if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
+            //             array[i].status = IqActive;
+            //            $error("    store unlock:  %p", AbstractCore.mn.uopE0[p].uid);
+            //         end
+            //     end
+            // end
 
             if (isStoreMemIns(ins)) begin
                 SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
 
-                if (desc.size() > 0) $error("STORE matches SOV entry: %p\n   Set %p", desc, ii.id);
+               // if (desc.size() > 0) $error("STORE matches SOV entry: %p\n   Set %p", desc, ii.id);
 
                 sovPredictor.registerStore(adr, ii.id);
             end
@@ -461,9 +486,18 @@ module AbstractCore
 
                     InsId storeId = sovPredictor.findStore(adr);
 
+                    foreach (AbstractCore.mn.uopE0[p]) begin
+                        InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
+
+                        // Don't lock if the store is being issued!
+                        if (mid == storeId) begin
+                            storeId = -1;
+                        end
+                    end
+
                 mainUinfo.memoryDep = storeId;
 
-                if (desc.size() > 0) $error("LOAD matches SOV entry: %p\n   Get %p", desc, storeId);
+                //if (desc.size() > 0) $error("LOAD matches SOV entry: %p\n   Get %p", desc, storeId);
             end
 
 

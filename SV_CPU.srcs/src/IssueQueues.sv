@@ -103,6 +103,7 @@ module IssueQueue
         removeIssuedFromArray();
 
         unlockBarrier();
+        unlockMemoryDep();
 
         arrayReg <= array;
 
@@ -124,6 +125,24 @@ module IssueQueue
         foreach (array[i]) begin
             if (array[i].status == IqSuspended && array[i].barrier <= AbstractCore.barrierUnlockingMid) begin
                 array[i].status = IqActive;
+            end
+        end
+    endfunction
+
+    function automatic void unlockMemoryDep();
+        // if (!AbstractCore.barrierUnlocking) return;
+
+        foreach (AbstractCore.mn.uopE0[p]) begin
+
+            if (AbstractCore.mn.uopE0[p].uid.m == 10423) $error("\n\nTHE store op!!\n\n");
+
+            if (AbstractCore.mn.uopE0[p].uid == UID_NONE) continue;
+
+            foreach (array[i]) begin
+                if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
+                    array[i].status = IqActive;
+                   $error("    store unlock:  %p", AbstractCore.mn.uopE0[p].uid);
+                end
             end
         end
     endfunction
@@ -280,18 +299,25 @@ module IssueQueue
 
     function automatic IqEntry makeIqEntry(input UopId inUop);
         InsId barrier = insMap.getU(inUop).barrier;
+        InsId memDep = insMap.getU(inUop).memoryDep;
         SlotStatus status = IqActive;
-        
+
         if (barrier != -1) status = IqSuspended;
         
+        if (memDep != -1) begin
+            $error(" enque load: dep on %p", memDep);
+            status = IqSuspended;
+        end
+
         if (0) status = IqLocked; // TODO: when resource conflicts like divider/multiplier competition come into play
 
         return inUop != UID_NONE ? '{used: 1, active_: 1,
-                                status: status,
-                                state: ZERO_ARG_STATE,
-                                barrier: barrier,
-                                poisons: DEFAULT_POISON_STATE, issueCounter: -1, uid: inUop}
-                                : EMPTY_ENTRY;
+                                    status: status,
+                                    state: ZERO_ARG_STATE,
+                                    barrier: barrier,
+                                    memoryDep: memDep,
+                                    poisons: DEFAULT_POISON_STATE, issueCounter: -1, uid: inUop}
+                                    : EMPTY_ENTRY;
     endfunction
 
     // MOVE?

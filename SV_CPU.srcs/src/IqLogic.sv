@@ -45,13 +45,15 @@ package IqLogic;
         SlotStatus status;
         IqArgState state;
         InsId barrier;
+        InsId memoryDep;
         IqPoisonState poisons;
         int issueCounter;
     } IqEntry;
 
     localparam IqEntry EMPTY_ENTRY = '{used: 0, active_: 0,
-                                status: IqEmpty,
-                                state: EMPTY_ARG_STATE, barrier: -1, poisons: DEFAULT_POISON_STATE, issueCounter: -1, uid: UID_NONE};
+                                        status: IqEmpty,
+                                        state: EMPTY_ARG_STATE, barrier: -1,  memoryDep: -1,
+                                        poisons: DEFAULT_POISON_STATE, issueCounter: -1, uid: UID_NONE};
 
     typedef struct {
         UopId uid;

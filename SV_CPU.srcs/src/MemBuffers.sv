@@ -432,6 +432,8 @@ module TmpSubLq();
         if (found.size() > 0) begin
             SovDesc desc = sovTable[found[0]];
 
+                desc.storeMid = -1; // CAREFUL: it will serve as barrier, so must be cleared
+
             $error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
             
             AbstractCore.sovPredictor.add(desc);

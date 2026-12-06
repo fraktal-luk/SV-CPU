@@ -467,6 +467,32 @@ module SovPredictor();
     endfunction
 
 
+    function automatic void flushAll();
+        foreach (descriptors[i]) begin
+            descriptors[i].storeMid = -1;
+        end
+    endfunction
+
+    function automatic void flush(input InsId mid);
+        foreach (descriptors[i]) begin
+            if (descriptors[i].storeMid > mid) descriptors[i].storeMid = -1;
+        end
+    endfunction
+
+
+        function automatic void releaseLocks();
+            foreach (AbstractCore.mn.uopE0[p]) begin
+                InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
+
+                foreach (descriptors[i]) begin
+                    if (descriptors[i].storeMid == mid) begin
+                        descriptors[i].storeMid = -1;
+                    end
+                end
+            end
+        endfunction
+
+
         function automatic void registerStore(input Mword storeAdr, storeMid);
             foreach (descriptors[i]) begin
                 if (descriptors[i].storeAdr == storeAdr)
