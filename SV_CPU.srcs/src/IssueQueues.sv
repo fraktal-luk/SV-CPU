@@ -304,6 +304,11 @@ module IssueQueue
 
 
         // TODO: if barrier or memDep is being released, set to -1 and don't suspend
+        if (AbstractCore.releasingBarrier(barrier))
+            barrier = -1;
+
+        if (AbstractCore.releasingMemDep(memDep))
+            memDep = -1;
 
         if (barrier != -1) status = IqSuspended;
         
