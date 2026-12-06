@@ -421,30 +421,22 @@ module TmpSubLq();
         SovDesc sovTable[$];
 
     LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY;
-        //, oldestRefetchEntryP0 = LoadQueueHelper::EMPTY_QENTRY, oldestRefetchEntryP1 = LoadQueueHelper::EMPTY_QENTRY;
     InsId oldestSovId = -1;
-
 
     task automatic verify(input LqEntry entry);
         int found[$] = sovTable.find_first_index with (item.loadMid == entry.mid);
 
-
         if (found.size() > 0) begin
             SovDesc desc = sovTable[found[0]];
 
-                desc.storeMid = -1; // CAREFUL: it will serve as barrier, so must be cleared
+            desc.storeMid = -1; // CAREFUL: it will serve as barrier, so must be cleared
 
-            $error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
+            //$error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
             
             AbstractCore.sovPredictor.add(desc);
 
             sovTable.delete(found[0]);
         end
-
-        // if (sovTable.size() > 0 && sovTable[0].loadMid == entry.mid) begin
-        //     $error("Committing SOV: %p", sovTable[0]);
-        //     sovTable.pop_front();
-        // end
     endtask
 
     task automatic readImpl();

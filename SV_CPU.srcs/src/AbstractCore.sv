@@ -451,8 +451,10 @@ module AbstractCore
         mainUinfo.barrier = -1;
 
         // If unlocking now and latest barrier is being unlocked (or should have been), ignore the barrier
-        if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
-            mainUinfo.barrier = isMemIns(ins) ? renameMarkersBefore.mbF : -1;
+        if (isMemIns(ins)) begin
+            if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
+                mainUinfo.barrier = renameMarkersBefore.mbF;
+            end
         end
 
         mainUinfo.memoryDep = -1;
@@ -483,12 +485,12 @@ module AbstractCore
     endfunction
 
 
-    function automatic void releasingBarrier(input InsId ba);
-
+    function automatic logic releasingBarrier(input InsId ba);
+        return (barrierUnlocking && barrierUnlockingMid >= ba);
     endfunction
 
 
-    function automatic void releasingMemDep(input InsId md);
+    function automatic logic releasingMemDep(input InsId md);
 
     endfunction  
 
