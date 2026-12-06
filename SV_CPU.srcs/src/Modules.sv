@@ -493,7 +493,7 @@ module SovPredictor();
         endfunction
 
 
-        function automatic void registerStore(input Mword storeAdr, storeMid);
+        function automatic void registerStore(input Mword storeAdr, input Mword storeMid);
             foreach (descriptors[i]) begin
                 if (descriptors[i].storeAdr == storeAdr)
                     descriptors[i].storeMid = storeMid;
