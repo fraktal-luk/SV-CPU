@@ -175,6 +175,7 @@ package AbstractSim;
     function automatic AccessSize getTransactionSize(input UopName uname);
         if (uname inside {UOP_mem_ldib, UOP_mem_stib}) return SIZE_1;
         else if (uname inside {UOP_mem_ldid, UOP_mem_stid, UOP_mem_ldfd, UOP_mem_stfd}) return SIZE_8;
+        else if (isNoAccessUop(uname) || isCacheInvUop(uname)) return SIZE_NONE;
         else if (isMemUop(uname)) return SIZE_4;
         else return SIZE_NONE;
     endfunction
@@ -231,6 +232,7 @@ package AbstractSim;
 
         logic invalid;
 
+        logic noAlloc; // Doesn't need to read cache data - TMP 
         logic sys;
         logic store;
         logic uncachedReq;
@@ -244,7 +246,7 @@ package AbstractSim;
         int shift; // Applies to block-crossing: bytes to shift at combining
     } AccessDesc;
 
-    localparam AccessDesc DEFAULT_ACCESS_DESC = '{0, 0, 'z, 'z, 'z, 'z, 'z, 'z, 'z, DEFAULT_ACCESS_INFO, /*'z, SIZE_NONE, -1, -1, 'z, 'z, 'z,*/ 0};
+    localparam AccessDesc DEFAULT_ACCESS_DESC = '{0, 0, 'z, 'z, 'z, 'z, 'z, 'z, 'z, 'z, DEFAULT_ACCESS_INFO, 0};
 
 
     // Widely used
@@ -442,5 +444,14 @@ package AbstractSim;
         if (isLoadUop(mainUop)) inds.lq = (inds.lq + 1) % (2*LQ_SIZE);
         if (isStoreUop(mainUop)) inds.sq = (inds.sq + 1) % (2*SQ_SIZE);
     endfunction
+
+
+        typedef struct {
+            InsId storeMid;
+            Mword storeAdr;
+            InsId loadMid;
+            Mword loadAdr;
+            Mword memAdr;
+        } SovDesc;
 
 endpackage

@@ -8,7 +8,7 @@ package Emulation;
     import EmulationMemories::*;
     import Arith::*;
     import Arith64::*;
-    
+
 
     class Emulator;
         Mword ip;
@@ -105,26 +105,26 @@ package Emulation;
             Translation foundTr[$] = programMappings.find with (item.vadr == getPageBaseM(vadr));
 
             if (!cregs.memControl.enableMMU) begin
-                return '{present: 1, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
+                return '{present: 1, asid: 0, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
             end
             else if (foundTr.size() == 0) begin
                 return DEFAULT_TRANSLATION;
             end
             else
-                return '{present: 1, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
+                return '{present: 1, asid: 0, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
         endfunction
 
         function automatic Translation translateDataAddress(input Mword vadr);
             Translation foundTr[$] = dataMappings.find with (item.vadr == getPageBaseM(vadr));
 
             if (!cregs.memControl.enableMMU) begin
-                return '{present: 1, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
+                return '{present: 1, asid: 0, vadr: vadr, desc: '{allowed: 1, canRead: 1, canWrite: 1, canExec: 1, cached: 0}, padr: vadr};
             end
             else if (foundTr.size() == 0) begin
                 return DEFAULT_TRANSLATION;
             end
             else
-                return '{present: 1, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
+                return '{present: 1, asid: 0, vadr: vadr, desc: foundTr[0].desc, padr: foundTr[0].padr + vadr - getPageBaseM(vadr)};
         endfunction
 
 
@@ -175,6 +175,8 @@ package Emulation;
                 O_floatLoadD: result = dataMem.readDword(padr);
 
                 O_sysLoad: result = coreState.sysRegs[adr];
+
+                O_adrTranslate: result = adr;
 
                 default: ;
             endcase
@@ -354,6 +356,8 @@ package Emulation;
             Mword3 args = getArgs(this.coreState.intRegs, this.coreState.floatRegs, ins.sources, fmtSpec.typeSpec);
             MemoryWrite writeToDo = '{default: 0};
 
+            logic enableBrk = cregs.currentStatus.enableBreakpoint;
+
             logic[1:0] rm = cregs.fpStatus.roundingMode;
 
             this.ip = adr;
@@ -371,8 +375,9 @@ package Emulation;
             end
             
             // Don't set if exception happened
-            status.dbEventPending = cregs.currentStatus.dbStep && !status.exceptionRaised;
-            
+            status.dbEventPending = (cregs.currentStatus.dbStep && !status.exceptionRaised) //;
+                                    || (enableBrk && (adr == cregs.breakpointAdr) && !status.exceptionRaised);
+
             if (isSysIns(ins))
                 performSys(adr, ins, args);
             

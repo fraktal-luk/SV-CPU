@@ -36,6 +36,7 @@ package Insmap;
         InsDependencies deps;
         
         InsId barrier;
+        InsId memoryDep;
 
         Mword argsE[3]; // Args from emulation
         Mword argsA[3]; // Actual args read from regs and bypass
@@ -161,6 +162,7 @@ package Insmap;
             SqEnter, SqFlush, SqExit,            
             LqEnter, LqFlush, LqExit,
 
+              ExecBranchResolve,
               ExecRedirect,            
 
             FlushOOO,
@@ -170,6 +172,8 @@ package Insmap;
             Retire,
             RetireException,
             RetireRefetch,
+
+                FireDbEvent,
 
             WqEnter, 
 
@@ -183,6 +187,9 @@ package Insmap;
             FlushExec, // U
             FlushPoison, // U
             
+
+                BarrierSet, BarrierUnset,
+                MemDepSet, MemDepUnset,
             IqEnter,
             IqWakeup0, IqWakeup1, IqWakeup2,
             IqWakeupComplete,
@@ -597,6 +604,7 @@ package Insmap;
             sd.deps = DEFAULT_INS_DEPS;
 
             sd.barrier = -1;
+            sd.memoryDep = -1;
 
             sd.deps.types[2] = current.deps.types[2];
             sd.deps.sources[2] = current.deps.sources[2];
@@ -620,6 +628,7 @@ package Insmap;
             sd.deps = DEFAULT_INS_DEPS;
 
             sd.barrier = -1;
+            sd.memoryDep = -1;
 
             sd.deps.types[2] = current.deps.types[2];
             sd.deps.sources[2] = current.deps.sources[2];
@@ -646,6 +655,7 @@ package Insmap;
             lk.deps = DEFAULT_INS_DEPS;
 
             lk.barrier = -1;
+            lk.memoryDep = -1;
 
             lk.resultE = current.resultE;
 

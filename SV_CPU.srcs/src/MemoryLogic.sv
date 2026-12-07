@@ -71,7 +71,7 @@ package MemoryLogic;
             Translation found[$];
 
             if (!aDesc.active || $isunknown(adr)) return DEFAULT_TRANSLATION;
-            if (!MMU_EN) return '{present: 1, vadr: adr, desc: '{1, 1, 1, 1, 0}, padr: adr};
+            if (!MMU_EN) return '{present: 1, asid: 0, vadr: adr, desc: '{1, 1, 1, 1, 0}, padr: adr};
 
             found = tq.find with (item.vadr == getPageBaseM(adr));
 

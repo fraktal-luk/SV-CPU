@@ -196,8 +196,8 @@ module BranchSubpipe(
 
         if (!active) return;
 
+        putMilestone(uid, InstructionMap::ExecBranchResolve);
         setBranchInCore(uid);
-        putMilestone(uid, InstructionMap::ExecRedirect);
     endtask
 
 
@@ -452,4 +452,61 @@ module WriteBuffer();
 endmodule
 
 
+module SovPredictor();
 
+    SovDesc descriptors[$];
+
+
+    function automatic void add(input SovDesc desc);
+        descriptors.push_back(desc);
+    endfunction
+
+
+    function automatic void clear();
+        descriptors.delete();
+    endfunction
+
+
+    function automatic void flushAll();
+        foreach (descriptors[i]) begin
+            descriptors[i].storeMid = -1;
+        end
+    endfunction
+
+    function automatic void flush(input InsId mid);
+        foreach (descriptors[i]) begin
+            if (descriptors[i].storeMid > mid) descriptors[i].storeMid = -1;
+        end
+    endfunction
+
+
+        function automatic void releaseLocks();
+            foreach (AbstractCore.mn.uopE0[p]) begin
+                InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
+
+                foreach (descriptors[i]) begin
+                    if (descriptors[i].storeMid == mid) begin
+                        descriptors[i].storeMid = -1;
+                    end
+                end
+            end
+        endfunction
+
+
+        function automatic void registerStore(input Mword storeAdr, input Mword storeMid);
+            foreach (descriptors[i]) begin
+                if (descriptors[i].storeAdr == storeAdr)
+                    descriptors[i].storeMid = storeMid;
+            end
+        endfunction
+
+
+        function automatic InsId findStore(input Mword loadAdr);
+            int found[$] = descriptors.find_first_index with (item.loadAdr == loadAdr);
+
+            if (found.size() == 0) return -1;
+
+            return descriptors[found[0]].storeMid;
+        endfunction
+
+endmodule

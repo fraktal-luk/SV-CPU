@@ -12,8 +12,9 @@ package ControlRegisters;
         // 1
         struct packed {
             Word resA;
-            
-            logic [10:0] resB;
+
+            logic       enableBreakpoint;
+            logic [9:0] resB;
             
             logic       dbStep;
             
@@ -76,7 +77,12 @@ package ControlRegisters;
         } memControl = 0;
         
         
-        
+            // 11
+            Mword memTranslationDef; // Current ASID
+
+            // 14
+            Mword breakpointAdr;
+
         
     } CpuControlRegisters;
     
@@ -93,9 +99,12 @@ package ControlRegisters;
         cregs.fpStatus = arr[8];
         
         cregs.memControl = arr[10];
+        cregs.memTranslationDef = arr[11];
+
+        cregs.breakpointAdr = arr[14];
     endfunction
-    
-    
+
+
     function automatic void syncArrayFromCregs(ref Mword arr[32], CpuControlRegisters cregs);
         arr[0] = cregs.deviceID;
         arr[1] = cregs.currentStatus;
@@ -108,6 +117,9 @@ package ControlRegisters;
         arr[8] = cregs.fpStatus;
         
         arr[10] = cregs.memControl;
+        arr[11] = cregs.memTranslationDef;
+
+        arr[14] = cregs.breakpointAdr;
     endfunction   
     
     

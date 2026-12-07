@@ -70,8 +70,10 @@ module DataL1(
         else if (!tr.desc.cached)
             res = '{1, CR_UNCACHED, 'x, 'x}; // Just detected uncached access, tr.desc indicates uncached
 
+        else if (aDesc.noAlloc) 
+            res = '{1, CR_HIT, readRes.locked, tr.padr};
         // If translation correct and content is cacheable, look at cache results
-        else if (!readRes.valid)
+        else if (!readRes.valid) // If doesn't actually read cache, miss is allowed
             res = '{1, CR_TAG_MISS, 'x, 'x};
         else
             res = '{1, CR_HIT, readRes.locked, readRes.value};
@@ -139,7 +141,7 @@ module DataL1(
     endtask
 
     function automatic void preloadForTest();
-        tlb.preloadTlbForTest(AbstractCore.globalParams.preloadedDataTlbL1, AbstractCore.globalParams.preloadedDataTlbL2);
+        tlb.preloadTlbForTest(AbstractCore.globalParams.preloadedDataTlbL1, AbstractCore.globalParams.dataPageMap);
         dataArray.preloadArrayForTest();
     endfunction
 

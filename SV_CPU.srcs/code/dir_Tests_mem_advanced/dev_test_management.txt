@@ -1,0 +1,45 @@
+
+@section prog_main
+
+$start
+	
+	add_i r1, r0, 0x2000
+
+	tr    r10, r1
+
+	prefd r0, r10
+
+	prefi r0, r10
+
+
+	invd r0, r10
+
+
+    ;    "tr":           '{F_int1R, P_intMem, S_translate, T_translate, O_adrTranslate},
+
+    ;    "prefd":        '{F_int1R, P_intMem, S_prefData, T_prefData, O_prefData},
+
+    ;    "prefi":        '{F_int1R, P_intMem, S_prefIns, T_prefIns, O_prefIns},
+
+
+
+    ;    "invd":        '{F_int1R, P_intMem, S_invData, T_invDataAdr, O_invData},
+    ;    "invd_a":      '{F_noRegs, P_intMem, S_invData, T_invDataAll, O_invDataAll},
+    ;    "invi":        '{F_int1R, P_intMem, S_invIns, T_invInsAdr, O_invInstruction},
+    ;    "invi_a":      '{F_noRegs, P_intMem, S_invIns, T_invInsAll, O_invInstructionAll},
+
+    ;    "invt_i":       '{F_int1R, P_intMem, S_invTlb, T_invTlbAsid, O_invTlbAsid},
+    ;    "invt_v":       '{F_int1R, P_intMem, S_invTlb, T_invTlbAdr, O_invTlbVadr},
+    ;    "invt_iv":      '{F_int1R, P_intMem, S_invTlb, T_invTlbAsidAdr, O_invTlbAsidVadr},
+    ;    "invt_a":       '{F_noRegs, P_intMem, S_invTlb, T_invTlbAll, O_invTlbAll},
+
+
+
+$check
+	sys_dbcall
+$error
+    sys_error
+
+
+@include "common_code/exc_state.txt"
+

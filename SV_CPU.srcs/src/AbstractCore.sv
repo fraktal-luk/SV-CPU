@@ -60,7 +60,12 @@ module AbstractCore
     //..............................
     struct {
         logic enableMmu = 0;
+        
         logic dbStep = 0;
+
+        logic enableBreakpoint = 0;
+        Mword breakpointAdr = 0;
+
         logic enableFP = 0;
         RoundingMode rm = RM_Even;
         logic enTrapInv = 0;
@@ -139,6 +144,9 @@ module AbstractCore
     MemoryNetwork mn();
 
 
+    SovPredictor sovPredictor();
+
+
     //////////////////////////////////////////
     assign lateEventInfo = eventUnit.lateEventInfo;
 
@@ -213,6 +221,8 @@ module AbstractCore
 
             memTracker.flushAll();
             
+                sovPredictor.flushAll();
+
             // CAREFUL: when this happens, commitInds + markers must have been updated by last effecive op.
             // So this must be on a later cycle than update 
             renameInds <= commitInds;    // @INDS
@@ -232,6 +242,8 @@ module AbstractCore
 
             memTracker.flush(branchEventInfo.eventMid);
             
+                sovPredictor.flush(branchEventInfo.eventMid);
+
             renameInds <= causingCP.inds;  // @INDS
             renameMarkersU = causingCP.markers; // @MARKERS
             releaseMarkers(renameMarkersU, 1, latestUnlockingMid); // Don't allow already resolved barriers to come back
@@ -276,6 +288,8 @@ module AbstractCore
 
         // Clear barriers that are becoming outdated
         releaseMarkers(renameMarkersU, barrierUnlocking, barrierUnlockingMid); // @MARKERS
+
+            sovPredictor.releaseLocks();
 
         renameInds <= renameIndsU;
         renameMarkers <= renameMarkersU;
@@ -354,7 +368,8 @@ module AbstractCore
             renamedEmul.drain();
             renamedEmul.catchDbTrap();
 
-            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins))
+
+            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins))
                 memTracker.add(id, ii.mainUop, ins, argVals, tr.padr); // DB
 
             if (isBranchIns(ins))
@@ -375,6 +390,8 @@ module AbstractCore
         ProgramEvent etype = renamedEmul.status.eventType;
         InstructionInfo ii = initInsInfo(id, adr, opSlot.bits, ins, opSlot.first);
 
+        logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
+
         if (evt != PE_NONE) begin
             ii.exception = 1;
             ii.staticEvt = 1;
@@ -387,7 +404,9 @@ module AbstractCore
             ii.exception = 1;
             ii.hwEventType = eventFromUop(ii.mainUop);
         end
-        else if (CurrentConfig.dbStep) begin 
+        else if (CurrentConfig.dbStep
+                    || matchesBreakpoint
+                ) begin 
             ii.hwEventType = PE_EXT_DEBUG;
         end
 
@@ -416,6 +435,8 @@ module AbstractCore
                                             );
         UopInfo mainUinfo;
 
+        Mword adr = ii.basicData.adr;
+
         // Generate info for uops
         mainUinfo.id = '{ii.id, -1};
         mainUinfo.name = ii.mainUop;
@@ -427,13 +448,54 @@ module AbstractCore
         mainUinfo.resultE = result;
         mainUinfo.argError = 'x;
 
+        mainUinfo.barrier = -1;
+
         // If unlocking now and latest barrier is being unlocked (or should have been), ignore the barrier
-        if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
-            mainUinfo.barrier = isMemIns(ins) ? renameMarkersBefore.mbF : -1;
+        if (isMemIns(ins)) begin
+            //if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
+            if (!releasingBarrier(renameMarkersBefore.mbF)) begin
+                mainUinfo.barrier = renameMarkersBefore.mbF;
+            end
+        end
+
+        mainUinfo.memoryDep = -1;
+
+
+        if (isStoreMemIns(ins)) begin
+            SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
+            sovPredictor.registerStore(adr, ii.id);
+        end
+
+        if (isLoadMemIns(ins)) begin
+            SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
+            InsId storeId = sovPredictor.findStore(adr);
+
+            if (!releasingMemDep(storeId)) begin
+                mainUinfo.memoryDep = storeId;
+            end
         end
 
         return mainUinfo;
     endfunction
+
+
+    function automatic logic releasingBarrier(input InsId ba);
+        return (barrierUnlocking && barrierUnlockingMid >= ba);
+    endfunction
+
+
+    function automatic logic releasingMemDep(input InsId md);
+        foreach (AbstractCore.mn.uopE0[p]) begin
+            InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
+
+            // Don't lock if the store is being issued!
+            if (mid == md) begin
+                return 1;
+            end
+        end
+
+        return 0;
+    endfunction  
 
 
     function automatic UopInfoQ makeUopInfos(input UopInfo mainUinfo, ref int intRegs[$]);
@@ -473,14 +535,19 @@ module AbstractCore
 
 
     function automatic void TMP_checkCtrl(input InsId theId, input InstructionInfo ii);
+        logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
+
         if (eventUnit.general.id == theId) begin
             assert (ii.refetch || ii.exception || isStaticEventUop(ii.mainUop)) else $fatal(2, "Event not noted in map\n%p", ii);
         end
         else if (eventUnit.dbEvt.id == theId) begin
-            assert (CurrentConfig.dbStep) else $fatal(2, "DB event detected but flag not set\n%p", ii);
+            assert (CurrentConfig.dbStep
+                    || matchesBreakpoint
+                ) else $fatal(2, "DB event detected but flag not set\n%p", ii);
         end        
         else begin
-            assert (!ii.refetch && !ii.exception && !isStaticEventUop(ii.mainUop) && !ii.emulException && !CurrentConfig.dbStep)
+            assert (!ii.refetch && !ii.exception && !isStaticEventUop(ii.mainUop) && !ii.emulException
+                         && !CurrentConfig.dbStep && !matchesBreakpoint)
             else $fatal(2, "Event in map not registered in HW\n%p", ii);
         end
     endfunction
@@ -492,6 +559,8 @@ module AbstractCore
         logic foundEvent = 0, nonBreakpointEvent = 0;
         int eventSlot = -1;
 
+        logic matchesBreakpoint;
+
         foreach (theRob.prevRow[i]) begin
             InsId theId = theRob.prevRow[i].mid;
             InstructionInfo ii;
@@ -500,6 +569,8 @@ module AbstractCore
             if (foundEvent) $fatal(2, "Committing after breaking op");
 
             ii = insMap.get(theId);
+
+            matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == ii.basicData.adr);
 
             commitOp(theId);
 
@@ -515,16 +586,14 @@ module AbstractCore
 
             lastRetired <= theId;
 
-            if (isControlUop(ii.mainUop) || ii.refetch || ii.exception || CurrentConfig.dbStep) begin
+            if (isControlUop(ii.mainUop) || ii.refetch || ii.exception || CurrentConfig.dbStep || matchesBreakpoint) begin
                 assert (theRob.prevRowEvent) else $fatal(2, "Event {%d} detected but not known in ROB", theId);
                 foundEvent = 1;
                 nonBreakpointEvent = isControlUop(ii.mainUop) || ii.refetch || ii.exception;
                 eventSlot = i;
                 TMP_checkCtrl(theId, ii);
 
-                    if (ii.id > 1960) begin
-                  //      $display("id = %p:%p\ncc = %p\n", ii.id, theId, CurrentConfig);
-                    end
+                    if (foundEvent && !nonBreakpointEvent) putMilestoneM(theId, InstructionMap::FireDbEvent);
             end
         end
 
@@ -563,11 +632,14 @@ module AbstractCore
         logic generalEvent = (general.id == info.id);
         logic debugEvent = (dbEvt.id == info.id);
 
+        logic matchesBreakpoint = CurrentConfig.enableBreakpoint && (CurrentConfig.breakpointAdr == info.basicData.adr);
+
         logic eventPresent = (
-            CurrentConfig.dbStep || info.refetch || info.dynamicEvt || info.staticEvt || info.silentEvt
+            CurrentConfig.dbStep || matchesBreakpoint || info.refetch || info.dynamicEvt || info.staticEvt || info.silentEvt
         );
 
-        assert ((generalEvent || debugEvent) === eventPresent) else $fatal(2, "Mismatch at op\n%p:\n%p\n dbs %d ", info, general, CurrentConfig.dbStep);
+        assert ((generalEvent || debugEvent) === eventPresent)
+            else $fatal(2, "Mismatch at op\n%p:\n%p\n dbs %d bp %d", info, general, CurrentConfig.dbStep, matchesBreakpoint);
 
         if (eventPresent) begin
             assert ((general.etype == info.hwEventType) || (dbEvt.etype == PE_EXT_DEBUG && info.hwEventType == PE_EXT_DEBUG))
@@ -639,10 +711,11 @@ module AbstractCore
         end
 
         // RET: update WQ
-        if (isStoreUop(mainUop) || isMemBarrierUop(mainUop)) writeBuffer.add(id, abnormal);
+        if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop)) writeBuffer.add(id, abnormal);
 
         // RET: free DB queues
-        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop)) memTracker.remove(id);
+        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || isNoAccessUop(mainUop))
+            memTracker.remove(id);
 
         branchTracker.updateBpState(insInfo);
     endtask
@@ -781,13 +854,17 @@ module AbstractCore
         theRob.trg <= IP_RESET;
         eventUnit.lateEventInfo <= RESET_EVENT;
 
+            theLq.submod.clearSovTable();
+
+            sovPredictor.clear();
+
         writeBuffer.clear();
     endtask
 
 
     task automatic preloadForTest();
-        renamedEmul.initCore(globalParams.initialCregs, globalParams.preloadedInsTlbL2, globalParams.preloadedDataTlbL2);
-        retiredEmul.initCore(globalParams.initialCregs, globalParams.preloadedInsTlbL2, globalParams.preloadedDataTlbL2);
+        renamedEmul.initCore(globalParams.initialCregs, globalParams.insPageMap, globalParams.dataPageMap);
+        retiredEmul.initCore(globalParams.initialCregs, globalParams.insPageMap, globalParams.dataPageMap);
 
         syncRegsFromRetiredCregs();
         syncCurrentConfigFromRegs();
@@ -815,7 +892,12 @@ module AbstractCore
     // Call every time sys regs are set
     function automatic void syncCurrentConfigFromRegs();
         CurrentConfig.enableMmu <= sysUnit.sysRegs[10][0];
+        
         CurrentConfig.dbStep <= sysUnit.sysRegs[1][20];
+
+        CurrentConfig.enableBreakpoint <= sysUnit.sysRegs[1][31];
+        CurrentConfig.breakpointAdr <= sysUnit.sysRegs[14];
+
         CurrentConfig.enableFP <= sysUnit.sysRegs[8][15];
         CurrentConfig.rm <= RoundingMode'(sysUnit.sysRegs[8][13:12]);
         CurrentConfig.enTrapInv <= sysUnit.sysRegs[8][10];

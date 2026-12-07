@@ -107,6 +107,19 @@ package UopList;
             UOP_mem_mb_st_bf,
 
 
+            UOP_mem_translate,
+                UOP_mem_prefData,
+                UOP_mem_prefIns,
+
+            UOP_mem_invData,
+            UOP_mem_invDataAll,
+            UOP_mem_invIns,
+            UOP_mem_invInsAll,
+            UOP_mem_invTlbAsid,
+            UOP_memInvTlbVadr,
+            UOP_memInvTlbAsidVadr,
+            UOP_mem_invTlbAll,
+
          UOP_mem_lds,
          UOP_mem_sts,
         
@@ -234,6 +247,21 @@ package UopList;
             "mb_st_f":  UOP_mem_mb_st_f,
             "mb_st_bf": UOP_mem_mb_st_bf,
 
+            "tr": UOP_mem_translate,
+            "prefd": UOP_mem_prefData,
+            "prefi": UOP_mem_prefIns,
+
+
+            "invd": UOP_mem_invData,
+            "invd_a": UOP_mem_invDataAll,
+            "invi": UOP_mem_invIns,
+            "invi_a": UOP_mem_invInsAll,
+            "invt_i": UOP_mem_invTlbAsid,
+            "invt_v": UOP_memInvTlbVadr,
+            "invt_iv": UOP_memInvTlbAsidVadr,
+            "invt_a": UOP_mem_invTlbAll,
+
+
         "lds":        UOP_mem_lds,
         "sts":        UOP_mem_sts,
         
@@ -359,8 +387,20 @@ package UopList;
         return name inside {UOP_mem_mb_ld_b, UOP_mem_mb_ld_f, UOP_mem_mb_ld_bf, UOP_mem_mb_st_b, UOP_mem_mb_st_f, UOP_mem_mb_st_bf,    UOP_mem_lda};
     endfunction
 
+
+    function automatic logic isCacheInvUop(input UopName name);
+        return name inside {UOP_mem_invData, UOP_mem_invDataAll, UOP_mem_invIns, UOP_mem_invInsAll,
+                            UOP_mem_invTlbAsid, UOP_memInvTlbVadr, UOP_memInvTlbAsidVadr, UOP_mem_invTlbAll};
+    endfunction
+
+    function automatic logic isNoAccessUop(input UopName name);
+        return name inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns};
+    endfunction
+
     function automatic logic isMemUop(input UopName name);
-        return isLoadMemUop(name) || isStoreMemUop(name) || isMemBarrierUop(name);
+        return isLoadMemUop(name) || isStoreMemUop(name) || isMemBarrierUop(name) ||
+            (name inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns}) ||
+            isCacheInvUop(name);
     endfunction
 
     function automatic logic isStoreUop(input UopName name);
@@ -474,6 +514,7 @@ package UopList;
          UOP_mem_lda,
          UOP_mem_stc,
 
+            UOP_mem_translate,
 
          UOP_mem_lds,
         

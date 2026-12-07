@@ -103,6 +103,7 @@ module IssueQueue
         removeIssuedFromArray();
 
         unlockBarrier();
+        unlockMemoryDep();
 
         arrayReg <= array;
 
@@ -124,6 +125,27 @@ module IssueQueue
         foreach (array[i]) begin
             if (array[i].status == IqSuspended && array[i].barrier <= AbstractCore.barrierUnlockingMid) begin
                 array[i].status = IqActive;
+
+                    putMilestone(array[i].uid, InstructionMap:: BarrierUnset );
+
+                //$error("Unlock b %p -> %p", array[i].barrier, U2M(array[i].uid));
+            end
+        end
+    endfunction
+
+    function automatic void unlockMemoryDep();
+
+        foreach (AbstractCore.mn.uopE0[p]) begin
+            if (AbstractCore.mn.uopE0[p].uid == UID_NONE) continue;
+
+            foreach (array[i]) begin
+                if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
+                    array[i].status = IqActive;
+
+                        putMilestone(array[i].uid, InstructionMap:: MemDepUnset );
+
+                    //$error("Unlock S %p -> %p", array[i].memoryDep, U2M(array[i].uid));
+                end
             end
         end
     endfunction
@@ -280,18 +302,36 @@ module IssueQueue
 
     function automatic IqEntry makeIqEntry(input UopId inUop);
         InsId barrier = insMap.getU(inUop).barrier;
+        InsId memDep = insMap.getU(inUop).memoryDep;
         SlotStatus status = IqActive;
-        
-        if (barrier != -1) status = IqSuspended;
-        
+
+
+        if (AbstractCore.releasingBarrier(barrier))
+            barrier = -1;
+
+        if (AbstractCore.releasingMemDep(memDep))
+            memDep = -1;
+
+        if (barrier != -1) begin
+            status = IqSuspended;
+                putMilestone(inUop, InstructionMap:: BarrierSet );
+        end
+
+        if (memDep != -1) begin
+            status = IqSuspended;
+
+                putMilestone(inUop, InstructionMap:: MemDepSet );
+        end
+
         if (0) status = IqLocked; // TODO: when resource conflicts like divider/multiplier competition come into play
 
         return inUop != UID_NONE ? '{used: 1, active_: 1,
-                                status: status,
-                                state: ZERO_ARG_STATE,
-                                barrier: barrier,
-                                poisons: DEFAULT_POISON_STATE, issueCounter: -1, uid: inUop}
-                                : EMPTY_ENTRY;
+                                    status: status,
+                                    state: ZERO_ARG_STATE,
+                                    barrier: barrier,
+                                    memoryDep: memDep,
+                                    poisons: DEFAULT_POISON_STATE, issueCounter: -1, uid: inUop}
+                                    : EMPTY_ENTRY;
     endfunction
 
     // MOVE?

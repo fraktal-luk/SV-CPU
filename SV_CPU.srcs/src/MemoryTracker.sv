@@ -25,6 +25,19 @@
                 return;
             end
 
+                if (isCacheInvIns(ins)) begin
+
+                   //     $error("Add inv: %p", ins);
+                    addInvalidation(id, effAdr);
+                    return;
+                end
+
+                if (isNoAccessIns(ins)) begin
+                  //  $error("ad non alloc: %p", ins);
+                    addNoAccess(id, effAdr);
+                    return;
+                end
+
             if (isMemBarrierIns(ins)) begin
                 addBarrier(id, 'x, 'x, 'x, SIZE_NONE, isMemBarrierFwIns(ins));
             end
@@ -55,6 +68,16 @@
             transactions.push_back('{id, adr, val, adr, padr, size, isFw});
             stores.push_back('{id, adr, val, adr, padr, size, isFw});
         endfunction
+
+            function automatic void addNoAccess(input InsId id, input Mword adr);
+                transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
+                loads.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
+            endfunction
+
+            function automatic void addInvalidation(input InsId id, input Mword adr);
+                transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
+                stores.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
+            endfunction
 
         function automatic void addStore(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
             transactions.push_back('{id, adr, val, adr, padr, size, 0});

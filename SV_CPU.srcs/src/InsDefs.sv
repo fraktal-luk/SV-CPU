@@ -141,6 +141,14 @@ package InsDefs;
         S_loadAq   = 64*P_intMem + 6,
         S_storeRel   = 64*P_intMem + 7,
 
+            S_translate = 64*P_intMem + 8,
+            S_invData = 64*P_intMem + 9,
+            S_invIns = 64*P_intMem + 10,
+            S_invTlb = 64*P_intMem + 11,
+            S_prefData = 64*P_intMem + 12,
+            S_prefIns = 64*P_intMem + 13,
+
+
         // P_floatMem
         // ???
          
@@ -240,6 +248,20 @@ package InsDefs;
             T_floatConv64fromS32 = 32*S_floatConvFromInt + 5,
             T_floatConv64fromU64 = 32*S_floatConvFromInt + 6,
             T_floatConv64fromS64 = 32*S_floatConvFromInt + 7,
+
+                T_translate = 32*S_translate + 0,
+
+                T_invDataAdr = 32*S_invData + 0,
+                T_invDataAll = 32*S_invData + 1,
+                T_invInsAdr = 32*S_invIns + 0,
+                T_invInsAll = 32*S_invIns + 1,
+                T_invTlbAsid = 32*S_invTlb + 0,
+                T_invTlbAdr = 32*S_invTlb + 1,
+                T_invTlbAsidAdr = 32*S_invTlb + 2,
+                T_invTlbAll = 32*S_invTlb + 3,
+
+                T_prefData = 32*S_prefData,
+                T_prefIns = 32*S_prefIns,
 
         T_jumpRegZ  = 32*S_jumpReg + 0,
         T_jumpRegNZ = 32*S_jumpReg + 1,
@@ -384,6 +406,13 @@ package InsDefs;
 
 
         O_intLoadAqW, O_intStoreRelW,
+
+            O_invData, O_invDataAll, O_invInstruction, O_invInstructionAll,
+            O_invTlbAsid, O_invTlbVadr, O_invTlbAsidVadr, O_invTlbAll,
+
+            O_adrTranslate,
+
+            O_prefData, O_prefIns,
 
 
         O_mbLoadB, O_mbLoadF, O_mbLoadBF, O_mbStoreB, O_mbStoreF, O_mbStoreBF,
@@ -540,6 +569,23 @@ package InsDefs;
         "mb_st_b":    '{F_noRegs, P_intMem, S_mbStoreB, T_none, O_mbStoreB},
         "mb_st_f":    '{F_noRegs, P_intMem, S_mbStoreF, T_none, O_mbStoreF},
         "mb_st_bf":    '{F_noRegs, P_intMem, S_mbStoreBF, T_none, O_mbStoreBF},
+
+
+        "invd":        '{F_int1R, P_intMem, S_invData, T_invDataAdr, O_invData},
+        "invd_a":      '{F_noRegs, P_intMem, S_invData, T_invDataAll, O_invDataAll},
+        "invi":        '{F_int1R, P_intMem, S_invIns, T_invInsAdr, O_invInstruction},
+        "invi_a":      '{F_noRegs, P_intMem, S_invIns, T_invInsAll, O_invInstructionAll},
+
+        "invt_i":       '{F_int1R, P_intMem, S_invTlb, T_invTlbAsid, O_invTlbAsid},
+        "invt_v":       '{F_int1R, P_intMem, S_invTlb, T_invTlbAdr, O_invTlbVadr},
+        "invt_iv":      '{F_int1R, P_intMem, S_invTlb, T_invTlbAsidAdr, O_invTlbAsidVadr},
+        "invt_a":       '{F_noRegs, P_intMem, S_invTlb, T_invTlbAll, O_invTlbAll},
+
+        "tr":           '{F_int1R, P_intMem, S_translate, T_translate, O_adrTranslate},
+
+        "prefd":        '{F_int1R, P_intMem, S_prefData, T_prefData, O_prefData},
+
+        "prefi":        '{F_int1R, P_intMem, S_prefIns, T_prefIns, O_prefIns},
 
 
         "lds":        '{F_sysLoad,  P_sysMem,  S_sysLoad, T_none, O_sysLoad},

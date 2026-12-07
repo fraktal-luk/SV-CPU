@@ -1,0 +1,69 @@
+@section prog_main
+
+$start
+	add_i r20, r0, 0x4000 ; initialize exc stack
+	add_i r10, r0, 0x34
+	sts   r10, r0, 14
+	add_i r1, r0, 1
+
+	shl_i r1, r1, 31
+	lds   r10, r0, 1
+	or_r  r10, r10, r1 ; set breakpoint bit
+	sts   r10, r0, 1
+
+	sys_sync
+$L1
+	add_r r0, r0, r0
+	add_r r0, r0, r0
+	add_r r0, r0, r0
+
+	add_r r0, r0, r0
+
+	add_r r0, r0, r0
+	add_r r0, r0, r0
+	add_r r0, r0, r0
+
+	add_r r0, r0, r0
+
+$startsteps
+
+
+$endsteps
+	sys_dbcall
+
+
+@section output
+
+; First step
+0
+0
+; c1 - currentStatus
+0x80000010
+0 ; hi
+; c2 - excSavedIP
+0
+0 ; hi
+; c3 - intSavedIP
+0x38
+0 ; hi
+; c4 - excSavedStatus
+0
+0 ; hi
+; c5 - intSavedStatus
+0x80000010
+0 ; hi
+; c6 - excSyndrome
+0
+0; hi
+; c7 - intSyndrome
+0x62
+0 ; hi
+; c8 - fpStatus
+0x8000
+0 ; hi  
+; c9 -
+0
+0 ; hi  
+; c10 - memControl
+7
+0 ; hi

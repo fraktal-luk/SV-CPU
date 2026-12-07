@@ -2,16 +2,6 @@
 stores0  ; rail of store r0 to memory range (to fill SQ)
 loads0   ; rail of loads (to fill LQ)
 loads1   ; store sth to memory block, load it and check equality
-sf_0  ; store to mem range, sync, load from inside the range and check 
-sf_1  ; store different values to equal adr, interleaved wiht loads, check correct values (like stores2?)
-sf_2  ; interleaved stores (to equal adr) and loads, check loading correct value 
-sf_deps1  ; load(a) -> store, immediately load(b) from same adr (force SQ forwarding miss because store value waits for load(a) result)
-sf_deps2  ; as above but another op depends on load(b)
-sf_deps3  ; as above, but load(b) and its consumer is duplicated
-sf_deps4  ; as above but 2 load(b)'s are added together and then 3 further deps 
-sf_deps5  ; as sf_deps1 but store address, not value is waiting fo load(a)
-sf_deps6  ; poison, 2 loads in parallel, dependences, another load and dependence
-sf_deps7  ; load(a), store (adr waits for load(a)), 3 parallel loads from same adr
 
 mem_byte  		;  load byte, check
 mem_byte_store  ;  store byte, sync, load containing word
@@ -28,3 +18,16 @@ tmp_loads_double
 
 loads_fp
 tmp_loads_fp_double
+
+sf_0  ; store to mem range, sync, load from inside the range and check 
+sf_1  ; store different values to equal adr, interleaved wiht loads, check correct values (like stores2?)
+sf_2  ; interleaved stores (to equal adr) and loads, check loading correct value 
+sf_deps1  ; load(a) -> store, immediately load(b) from same adr (force SQ forwarding miss because store value waits for load(a) result)
+sf_deps2  ; as above but another op depends on load(b)
+sf_deps3  ; as above, but load(b) and its consumer is duplicated
+sf_deps4  ; as above but 2 load(b)'s are added together and then 3 further deps 
+sf_deps5  ; as sf_deps1 but store address, not value is waiting fo load(a)
+sf_deps6  ; poison, 2 loads in parallel, dependences, another load and dependence
+sf_deps7  ; load(a), store (adr waits for load(a)), 3 parallel loads from same adr
+
+sf_deps8  ; repeat instructions with SOV to engage mem dep prediction

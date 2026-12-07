@@ -13,7 +13,7 @@ import Testing::*;
 
 module EmulTest();
     
-    localparam Translation DEFAULT_PAGE0 = '{1, 0, '{1, 1, 1, 1, 1}, 0};
+    localparam Translation DEFAULT_PAGE0 = '{1, 0,  0, '{1, 1, 1, 1, 1}, 0};
 
 
     Emulator emul = new();

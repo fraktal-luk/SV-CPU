@@ -1,0 +1,30 @@
+
+Unify memory - instruction and data in one space
+
+Cache and TLB invalidation instructions
+	
+	ASID!
+		introduce sys regs for current ASID and page table base
+		global ASID (0?) which is seen by all processes regadless of ASID
+
+	Prefetch (ins, data), kinds?
+
+	Inv dcache by:
+		all
+		VADR
+		level? (up to)
+	Inv icache by
+		(the same)
+	Inv TLB by:
+		all
+		VADR
+		ASID
+		??
+
+
+Debug facilities
+	trap on specified ins VADR
+	trap on specified mem transaction VADR?
+	sys reg storing cycle count
+
+Mem order hazards: prediction for store-load dependencies and IQ blocking based on them
