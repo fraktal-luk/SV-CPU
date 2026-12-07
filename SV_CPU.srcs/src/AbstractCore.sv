@@ -470,17 +470,9 @@ module AbstractCore
             SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
             InsId storeId = sovPredictor.findStore(adr);
 
-            // foreach (AbstractCore.mn.uopE0[p]) begin
-            //     InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
-
-            //     // Don't lock if the store is being issued!
-            //     if (mid == storeId) begin
-            //         storeId = -1;
-            //     end
-            // end
-
-            if (!releasingMemDep(storeId))
+            if (!releasingMemDep(storeId)) begin
                 mainUinfo.memoryDep = storeId;
+            end
         end
 
         return mainUinfo;
@@ -601,9 +593,7 @@ module AbstractCore
                 eventSlot = i;
                 TMP_checkCtrl(theId, ii);
 
-                    if (ii.id > 1960) begin
-                  //      $display("id = %p:%p\ncc = %p\n", ii.id, theId, CurrentConfig);
-                    end
+                    if (foundEvent && !nonBreakpointEvent) putMilestoneM(theId, InstructionMap::FireDbEvent);
             end
         end
 

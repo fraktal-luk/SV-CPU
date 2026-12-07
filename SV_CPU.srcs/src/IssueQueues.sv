@@ -125,23 +125,26 @@ module IssueQueue
         foreach (array[i]) begin
             if (array[i].status == IqSuspended && array[i].barrier <= AbstractCore.barrierUnlockingMid) begin
                 array[i].status = IqActive;
+
+                    putMilestone(array[i].uid, InstructionMap:: BarrierUnset );
+
+                //$error("Unlock b %p -> %p", array[i].barrier, U2M(array[i].uid));
             end
         end
     endfunction
 
     function automatic void unlockMemoryDep();
-        // if (!AbstractCore.barrierUnlocking) return;
 
         foreach (AbstractCore.mn.uopE0[p]) begin
-
-            //if (AbstractCore.mn.uopE0[p].uid.m == 10423) $error("\n\nTHE store op!!\n\n");
-
             if (AbstractCore.mn.uopE0[p].uid == UID_NONE) continue;
 
             foreach (array[i]) begin
                 if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
                     array[i].status = IqActive;
-                   //$error("    store unlock:  %p", AbstractCore.mn.uopE0[p].uid);
+
+                        putMilestone(array[i].uid, InstructionMap:: MemDepUnset );
+
+                    //$error("Unlock S %p -> %p", array[i].memoryDep, U2M(array[i].uid));
                 end
             end
         end
@@ -303,17 +306,21 @@ module IssueQueue
         SlotStatus status = IqActive;
 
 
-        // TODO: if barrier or memDep is being released, set to -1 and don't suspend
         if (AbstractCore.releasingBarrier(barrier))
             barrier = -1;
 
         if (AbstractCore.releasingMemDep(memDep))
             memDep = -1;
 
-        if (barrier != -1) status = IqSuspended;
-        
+        if (barrier != -1) begin
+            status = IqSuspended;
+                putMilestone(inUop, InstructionMap:: BarrierSet );
+        end
+
         if (memDep != -1) begin
             status = IqSuspended;
+
+                putMilestone(inUop, InstructionMap:: MemDepSet );
         end
 
         if (0) status = IqLocked; // TODO: when resource conflicts like divider/multiplier competition come into play

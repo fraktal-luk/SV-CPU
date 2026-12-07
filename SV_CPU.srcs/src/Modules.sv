@@ -196,8 +196,8 @@ module BranchSubpipe(
 
         if (!active) return;
 
+        putMilestone(uid, InstructionMap::ExecBranchResolve);
         setBranchInCore(uid);
-        putMilestone(uid, InstructionMap::ExecRedirect);
     endtask
 
 

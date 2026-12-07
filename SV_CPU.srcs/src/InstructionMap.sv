@@ -162,6 +162,7 @@ package Insmap;
             SqEnter, SqFlush, SqExit,            
             LqEnter, LqFlush, LqExit,
 
+              ExecBranchResolve,
               ExecRedirect,            
 
             FlushOOO,
@@ -171,6 +172,8 @@ package Insmap;
             Retire,
             RetireException,
             RetireRefetch,
+
+                FireDbEvent,
 
             WqEnter, 
 
@@ -184,6 +187,9 @@ package Insmap;
             FlushExec, // U
             FlushPoison, // U
             
+
+                BarrierSet, BarrierUnset,
+                MemDepSet, MemDepUnset,
             IqEnter,
             IqWakeup0, IqWakeup1, IqWakeup2,
             IqWakeupComplete,
