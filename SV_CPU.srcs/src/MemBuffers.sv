@@ -152,7 +152,9 @@ module StoreQueue
 
         if (SQ_RETAIN && IS_STORE_QUEUE) begin
             if (AbstractCore.writeBuffer.drainHead.mid != -1) begin
-                assert (AbstractCore.writeBuffer.drainHead.mid == content[drainPointer % SIZE].mid) else $error("Not matching n id drain %d/%d", AbstractCore.writeBuffer.drainHead.mid, content[drainPointer % SIZE].mid);            
+                //if (!(decMainUop(content[drainPointer % SIZE].mid) inside {UOP_i2f, UOP_f2i})) begin
+                    assert (AbstractCore.writeBuffer.drainHead.mid == content[drainPointer % SIZE].mid) else $error("Not matching n id drain %d/%d", AbstractCore.writeBuffer.drainHead.mid, content[drainPointer % SIZE].mid);            
+                //end
                 content[drainPointer % SIZE] = EMPTY_QENTRY;
                 drainPointer = (drainPointer+1) % (2*SIZE);
             end

@@ -368,8 +368,8 @@ module AbstractCore
             renamedEmul.drain();
             renamedEmul.catchDbTrap();
 
-
-            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins))
+            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins)
+                    || (ins.def.o inside {O_i2f, O_f2i}))
                 memTracker.add(id, ii.mainUop, ins, argVals, tr.padr); // DB
 
             if (isBranchIns(ins))
@@ -711,10 +711,12 @@ module AbstractCore
         end
 
         // RET: update WQ
-        if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop)) writeBuffer.add(id, abnormal);
+        if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || (mainUop inside {UOP_i2f, UOP_f2i}))
+            writeBuffer.add(id, abnormal);
 
         // RET: free DB queues
-        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || isNoAccessUop(mainUop))
+        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || isNoAccessUop(mainUop)
+            || (mainUop inside {UOP_i2f, UOP_f2i}))
             memTracker.remove(id);
 
         branchTracker.updateBpState(insInfo);
