@@ -50,6 +50,7 @@ package ExecDefs;
 
     typedef enum { // (implem)
         MC_NONE,
+            MC_CROSS_DOMAIN,
         MC_NORMAL,
         MC_BARRIER,
         MC_UNCACHED,

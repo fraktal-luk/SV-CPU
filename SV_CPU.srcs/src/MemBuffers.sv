@@ -110,7 +110,7 @@ module StoreQueue
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname))  
+            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname) || (uname inside {UOP_i2f, UOP_f2i}))  
          || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
@@ -199,6 +199,9 @@ module TmpSubSq();
     UopPacket storeDataD0_E, storeDataD1_E, storeDataD2_E;
 
     task automatic verify(input SqEntry entry);
+        if (decMainUop(entry.mid) inside {UOP_i2f, UOP_f2i})
+            return;
+
         checkStore(entry.mid, entry.accessDesc.info.vadr, entry.val);
     endtask
 
@@ -214,9 +217,15 @@ module TmpSubSq();
 
             StoreQueue.responseE1d_N[p] <= EMPTY_UOP_PACKET;
 
-            if (!loadOp.active || !isLoadMemUop(decUname(loadOp.uid))) continue;
-
-            StoreQueue.responseE1d_N[p] <= scanStoreQueue(StoreQueue.content, U2M(loadOp.uid), tr, ad);
+            if (decUname(loadOp.uid) inside {UOP_i2f, UOP_f2i}) begin
+                int index = findIndex(loadOp.uid);
+                if (StoreQueue.content[index].valReady)
+                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_OK, EMPTY_POISON, StoreQueue.content[index].val};
+                else
+                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_SQ_MISS, EMPTY_POISON, 'x};
+            end
+            else if (loadOp.active && isLoadMemUop(decUname(loadOp.uid)))
+                StoreQueue.responseE1d_N[p] <= scanStoreQueue(StoreQueue.content, U2M(loadOp.uid), tr, ad);
         end
     endtask
 
@@ -346,7 +355,7 @@ module TmpSubSq();
             entry.accessDesc = desc;
             entry.translation = tr;
         end
-        else if (isMemBarrierUop(uname)) begin
+        else if (isMemBarrierUop(uname) || (uname inside {UOP_i2f, UOP_f2i})) begin
         end
         else $fatal(2, "This op is not. it is %p", uname);
     endfunction
