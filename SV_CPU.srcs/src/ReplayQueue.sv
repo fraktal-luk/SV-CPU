@@ -149,8 +149,14 @@ module ReplayQueue(
                 end
 
                 ES_SQ_MISS: begin
-                    if (storeDataActive && U2M(entries[i].uid) > U2M(wrInput.uid))
-                        entries[i].ready = 1;
+                    if (decMainUop(U2M(entries[i].uid)) inside {UOP_i2f, UOP_f2i}) begin
+                        if (storeDataActive && (U2M(entries[i].uid) == U2M(wrInput.uid)))
+                            entries[i].ready = 1;
+                    end
+                    else begin
+                        if (storeDataActive && (U2M(entries[i].uid) > U2M(wrInput.uid)))
+                            entries[i].ready = 1;
+                    end
                 end
 
                 ES_UNCACHED_1, ES_BARRIER_1, ES_AQ_REL_1: begin
