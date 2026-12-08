@@ -136,6 +136,11 @@ package UopList;
             UOP_data_int,
             UOP_data_fp,
         
+
+            UOP_i2f,
+            UOP_f2i,
+
+
          UOP_ctrl_rete,
          UOP_ctrl_reti,
          UOP_ctrl_halt,
@@ -246,6 +251,10 @@ package UopList;
             "mb_st_b":  UOP_mem_mb_st_b,
             "mb_st_f":  UOP_mem_mb_st_f,
             "mb_st_bf": UOP_mem_mb_st_bf,
+
+
+        "m2f":      UOP_i2f,
+        "m2i":      UOP_f2i,
 
             "tr": UOP_mem_translate,
             "prefd": UOP_mem_prefData,
@@ -514,6 +523,8 @@ package UopList;
          UOP_mem_lda,
          UOP_mem_stc,
 
+            UOP_f2i,
+
             UOP_mem_translate,
 
          UOP_mem_lds,
@@ -569,7 +580,9 @@ package UopList;
                     UOP_fp_itof_u32_f32,
 
              UOP_mem_ldf,
-             UOP_mem_ldfd
+             UOP_mem_ldfd,
+
+                UOP_i2f
         };
     endfunction
 

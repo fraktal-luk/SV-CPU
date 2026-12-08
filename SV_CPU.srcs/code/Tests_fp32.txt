@@ -24,3 +24,5 @@ conv32
 fmul32_0
 fdiv32_0
 fdiv32_1
+
+move_int_fp

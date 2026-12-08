@@ -1,0 +1,21 @@
+
+@section prog_main
+	
+	add_i r10, r0, 764
+
+	m2f   f2, r10
+
+	m2i   r11, f2
+
+	sys_dbcall
+
+
+@include "common_code/basic_pointers.txt"
+@include "common_code/fp_helpers.txt"
+
+
+@section data0
+
+
+@section output
+

@@ -79,8 +79,13 @@ package InsDefs;
             P_floatLoadD16 = 28,
             P_floatStoreD16 = 29,
 
+
+            P_f2i = 30,
+            P_i2f = 31,
+
         P_none = -1
     } Primary;
+
 
     typedef enum {
         // P_intAlu          
@@ -156,6 +161,9 @@ package InsDefs;
         S_sysLoad   = 64*P_sysMem + 0,
         S_sysStore  = 64*P_sysMem + 32,
          
+            S_f2i   = 64*P_f2i + 0,
+            S_i2f   = 64*P_i2f + 0,
+
         // P_sysControl                 
         S_sysUndef   = 64*P_sysControl + 0,
         S_sysError   = 64*P_sysControl + 1,
@@ -262,6 +270,9 @@ package InsDefs;
 
                 T_prefData = 32*S_prefData,
                 T_prefIns = 32*S_prefIns,
+
+            T_f2i = 32*S_f2i + 0,
+            T_i2f = 32*S_i2f+ 0,
 
         T_jumpRegZ  = 32*S_jumpReg + 0,
         T_jumpRegNZ = 32*S_jumpReg + 1,
@@ -417,7 +428,11 @@ package InsDefs;
 
         O_mbLoadB, O_mbLoadF, O_mbLoadBF, O_mbStoreB, O_mbStoreF, O_mbStoreBF,
 
-        O_sysLoad, O_sysStore
+        O_sysLoad, O_sysStore,
+
+        O_f2i,
+        O_i2f
+
     } Operation;
 
 
@@ -591,6 +606,10 @@ package InsDefs;
         "lds":        '{F_sysLoad,  P_sysMem,  S_sysLoad, T_none, O_sysLoad},
         "sts":        '{F_sysStore, P_sysMem,  S_sysStore, T_none, O_sysStore},
         
+            "m2i":      '{F_floatToInt, P_f2i, S_f2i, T_f2i, O_f2i},
+            "m2f":      '{F_intToFloat, P_i2f, S_i2f, T_i2f, O_i2f},
+
+
         "jz_i":       '{F_jumpCond, P_jz, S_none, T_none, O_jump},
         "jz_r":       '{F_int2R, P_intAlu, S_jumpReg, T_jumpRegZ, O_jump},
         "jnz_i":      '{F_jumpCond, P_jnz, S_none, T_none, O_jump},
