@@ -367,6 +367,10 @@ module TmpSubSq();
             int dataFound[$] = StoreQueue.content.find_first_index with (item.mid == U2M(dataUop.uid));
             assert (dataFound.size() == 1) else $fatal(2, "Not found SQ entry");
 
+                    if (decMainUop(U2M(dataUop.uid)) inside {UOP_i2f, UOP_i2f}) begin
+                        $error("---Store data\n%p", dataUop);
+                    end
+
             updateStoreDataImpl(StoreQueue.content[dataFound[0]], dataUop);
             dataUop.result = StoreQueue.content[dataFound[0]].translation.padr; // This may be used in the future for waking up RQ when missed on store forwarding
             putMilestone(dataUop.uid, InstructionMap::WriteStoreValue);

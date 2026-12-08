@@ -675,15 +675,15 @@ package Insmap;
             sd.barrier = -1;
             sd.memoryDep = -1;
 
-            sd.deps.types[2] = current.deps.types[2];
-            sd.deps.sources[2] = current.deps.sources[2];
-            sd.deps.producers[2] = current.deps.producers[2];
-            sd.argsE[2] = current.argsE[2];
+            sd.deps.types[2] = current.deps.types[0];
+            sd.deps.sources[2] = current.deps.sources[0];
+            sd.deps.producers[2] = current.deps.producers[0];
+            sd.argsE[2] = current.argsE[0];
             
-            current.deps.types[2] = SRC_ZERO;
-            current.deps.sources[2] = 0;
-            current.deps.producers[2] = UID_NONE;
-            current.argsE[2] = 0;
+            current.deps.types[0] = SRC_ZERO;
+            current.deps.sources[0] = 0;
+            current.deps.producers[0] = UID_NONE;
+            current.argsE[0] = 0;
 
             res.push_back(current);
             res.push_back(sd);
@@ -699,15 +699,15 @@ package Insmap;
             sd.barrier = -1;
             sd.memoryDep = -1;
 
-            sd.deps.types[2] = current.deps.types[2];
-            sd.deps.sources[2] = current.deps.sources[2];
-            sd.deps.producers[2] = current.deps.producers[2];
-            sd.argsE[2] = current.argsE[2];
+            sd.deps.types[2] = current.deps.types[0];
+            sd.deps.sources[2] = current.deps.sources[0];
+            sd.deps.producers[2] = current.deps.producers[0];
+            sd.argsE[2] = current.argsE[0];
             
-            current.deps.types[2] = SRC_ZERO;
-            current.deps.sources[2] = 0;
-            current.deps.producers[2] = UID_NONE;
-            current.argsE[2] = 0;
+            current.deps.types[0] = SRC_ZERO;
+            current.deps.sources[0] = 0;
+            current.deps.producers[0] = UID_NONE;
+            current.argsE[0] = 0;
 
             res.push_back(current);
             res.push_back(sd);

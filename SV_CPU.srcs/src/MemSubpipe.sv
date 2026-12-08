@@ -255,6 +255,9 @@ module MemSubpipe#()
             end
 
             MC_CROSS_DOMAIN: begin
+
+                    $error("-------CD op\n%p\n%p", p, sqResp);
+
                 if (sqResp.status == ES_SQ_MISS) begin
                     res.status = ES_SQ_MISS;
                     return res;
