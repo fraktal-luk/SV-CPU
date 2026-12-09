@@ -194,9 +194,7 @@ module AbstractCore
         if (barrierUnlocking) latestUnlockingMid <= barrierUnlockingMid;
 
         handleWrites();
-
         updateBookkeeping();
-
         syncCurrentConfigFromRegs();
 
         if (writeBuffer.csqEmpty || insMap.insBase.retired < oldestCsq()) // Don't remove ops from base if csq still contains something that would be deleted
@@ -216,11 +214,8 @@ module AbstractCore
             renamedEmul.setLike(retiredEmul);
             
             checkpointUnit.flushAll();
-
             registerUnit.flushToStable();
-
             memTracker.flushAll();
-            
             sovPredictor.flushAll();
 
             // CAREFUL: when this happens, commitInds + markers must have been updated by last effecive op.
@@ -236,12 +231,9 @@ module AbstractCore
             renamedEmul.setLike(causingCP.emul);
 
             checkpointUnit.flushPartial(branchEventInfo.eventMid);
-
             registerUnit.flushToCheckpoint(causingCP);
             registerUnit.flushRegsToCheckpoint(registerCP);
-
             memTracker.flush(branchEventInfo.eventMid);
-            
             sovPredictor.flush(branchEventInfo.eventMid);
 
             renameInds <= causingCP.inds;  // @INDS
@@ -298,9 +290,9 @@ module AbstractCore
         stageRename1.arr <= ops;
 
         begin
-            RenamePatch patch;
             AbstractInstruction insArray[RENAME_WIDTH] = '{default: FETCH_ERROR_INS};
             MappingTable intTable = registerUnit.newestTableIdeal;
+            RenamePatch patch;
 
             foreach (ops[i]) begin
                 if (ops[i].active !== 1) continue;
@@ -324,13 +316,6 @@ module AbstractCore
         checkpointUnit.check();
 
     endtask
-
-
-        function automatic AbstractInstruction decodeInContext(input ProgramEvent evt, input logic enableFP, input Word bits);
-            AbstractInstruction insPre = evt == PE_NONE ? decodeAbstract(bits) : FETCH_ERROR_INS;
-            AbstractInstruction ins = suppressDisabledInstruction(insPre, enableFP); // convert to static event if applicable
-            return ins;
-        endfunction
 
 
     task automatic renameOp(input InsId id,
@@ -429,9 +414,7 @@ module AbstractCore
             ii.exception = 1;
             ii.hwEventType = eventFromUop(ii.mainUop);
         end
-        else if (CurrentConfig.dbStep
-                    || matchesBreakpoint
-                ) begin 
+        else if (CurrentConfig.dbStep || matchesBreakpoint) begin 
             ii.hwEventType = PE_EXT_DEBUG;
         end
 
@@ -477,9 +460,8 @@ module AbstractCore
 
         // If unlocking now and latest barrier is being unlocked (or should have been), ignore the barrier
         if (isMemIns(ins)) begin
-            if (!releasingBarrier(renameMarkersBefore.mbF)) begin
+            if (!releasingBarrier(renameMarkersBefore.mbF))
                 mainUinfo.barrier = renameMarkersBefore.mbF;
-            end
         end
 
         mainUinfo.memoryDep = -1;
@@ -493,9 +475,8 @@ module AbstractCore
             SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.loadAdr == adr);
             InsId storeId = sovPredictor.findStore(adr);
 
-            if (!releasingMemDep(storeId)) begin
+            if (!releasingMemDep(storeId))
                 mainUinfo.memoryDep = storeId;
-            end
         end
 
         return mainUinfo;
@@ -564,12 +545,10 @@ module AbstractCore
             assert (ii.refetch || ii.exception || isStaticEventUop(ii.mainUop)) else $fatal(2, "Event not noted in map\n%p", ii);
         end
         else if (eventUnit.dbEvt.id == theId) begin
-            assert (CurrentConfig.dbStep
-                    || matchesBreakpoint
-                ) else $fatal(2, "DB event detected but flag not set\n%p", ii);
+            assert (CurrentConfig.dbStep || matchesBreakpoint) else $fatal(2, "DB event detected but flag not set\n%p", ii);
         end        
         else begin
-            assert (!ii.refetch && !ii.exception && !isStaticEventUop(ii.mainUop) && !ii.emulException
+            assert (!ii.refetch && !ii.exception && !ii.emulException && !isStaticEventUop(ii.mainUop)
                          && !CurrentConfig.dbStep && !matchesBreakpoint)
             else $fatal(2, "Event in map not registered in HW\n%p", ii);
         end
@@ -600,7 +579,6 @@ module AbstractCore
             // Elements related to crucial signals:
             // RET: update inds
             updateMarkers(commitMarkersU, theId, decMainUop(theId));  // @MARKERS
-
             updateInds(commitIndsU, theId, decMainUop(theId)); // @INDS  All types?
             commitIndsU.renameG = insMap.get(theId).inds.renameG; // Part of above
 
@@ -611,8 +589,8 @@ module AbstractCore
 
             if (isControlUop(ii.mainUop) || ii.refetch || ii.exception || CurrentConfig.dbStep || matchesBreakpoint) begin
                 assert (theRob.prevRowEvent) else $fatal(2, "Event {%d} detected but not known in ROB", theId);
-                foundEvent = 1;
                 nonBreakpointEvent = isControlUop(ii.mainUop) || ii.refetch || ii.exception;
+                foundEvent = 1;
                 eventSlot = i;
                 TMP_checkCtrl(theId, ii);
 
@@ -696,7 +674,6 @@ module AbstractCore
             info.dynamicEvt ? InstructionMap::RetireException : (info.refetch ? InstructionMap::RetireRefetch : InstructionMap::Retire);
 
         checkUnimplementedInstruction(info.basicData.dec); // All types of commit?
-
         checkEventStatus(info, eventUnit.general, eventUnit.dbEvt);
 
         assert (retiredEmul.coreState.target === info.basicData.adr) else begin
@@ -753,18 +730,18 @@ module AbstractCore
         return (id == -1) ? UOP_none : insMap.get(id).mainUop;
     endfunction
 
-        function automatic UopInfoQ decUops(input InsId id);
-            UopInfoQ res;
-            InstructionInfo insInfo;
-            if (id == -1) return '{};
-            insInfo = insMap.get(id);
+    function automatic UopInfoQ decUops(input InsId id);
+        UopInfoQ res;
+        InstructionInfo insInfo;
+        if (id == -1) return '{};
+        insInfo = insMap.get(id);
 
-            for (int s = 0; s < insInfo.nUops; s++) begin
-                res.push_back(insMap.getU('{id, s}));
-            end
+        for (int s = 0; s < insInfo.nUops; s++) begin
+            res.push_back(insMap.getU('{id, s}));
+        end
 
-            return res;
-        endfunction
+        return res;
+    endfunction
 
     function automatic UopInfo decMainUopInfo(input InsId id);
         return insMap.getU('{id, 0});
@@ -1012,6 +989,11 @@ module AbstractCore
         end
     endtask
 
+    function automatic AbstractInstruction decodeInContext(input ProgramEvent evt, input logic enableFP, input Word bits);
+        AbstractInstruction insPre = evt == PE_NONE ? decodeAbstract(bits) : FETCH_ERROR_INS;
+        AbstractInstruction ins = suppressDisabledInstruction(insPre, enableFP); // convert to static event if applicable
+        return ins;
+    endfunction
 
         logic ch0, ch1, ch2;
         // assign ch0 = stageEmptyAB(stageRename1);
@@ -1019,4 +1001,3 @@ module AbstractCore
         // assign ch2 = stageEmptyAB(stageRename1) === !stageRename1.active;
 
 endmodule
-

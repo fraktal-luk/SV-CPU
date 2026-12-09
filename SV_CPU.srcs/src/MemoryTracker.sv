@@ -25,41 +25,34 @@
                 return;
             end
 
-                if (isCacheInvIns(ins)) begin
+            if (isCacheInvIns(ins)) begin
+                addInvalidation(id, effAdr);
+                return;
+            end
 
-                   //     $error("Add inv: %p", ins);
-                    addInvalidation(id, effAdr);
-                    return;
-                end
+            if (isNoAccessIns(ins)) begin
+                addNoAccess(id, effAdr);
+                return;
+            end
 
-                if (isNoAccessIns(ins)) begin
-                  //  $error("ad non alloc: %p", ins);
-                    addNoAccess(id, effAdr);
-                    return;
-                end
-
-            if (isMemBarrierIns(ins)) begin
+            if (isMemBarrierIns(ins))
                 addBarrier(id, 'x, 'x, 'x, SIZE_NONE, isMemBarrierFwIns(ins));
-            end
 
-            if (isStoreMemIns(ins)) begin 
-                Mword value = argVals[2];
-                addStore(id, effAdr, padr, value, size);
-            end
-            if (isLoadMemIns(ins)) begin
+
+            if (isStoreMemIns(ins)) 
+                addStore(id, effAdr, padr, argVals[2], size);
+
+            if (isLoadMemIns(ins))
                 addLoad(id, effAdr, padr, 'x, size);
-            end
-            if (isStoreSysIns(ins)) begin 
-                Mword value = argVals[2];
-                addStoreSys(id, effAdr, value);
-            end
-            if (isLoadSysIns(ins)) begin
-                addLoadSys(id, effAdr, 'x);
-            end
 
-            if (TMP_isCrossDomainUop(uname)) begin
+            if (isStoreSysIns(ins)) 
+                addStoreSys(id, effAdr, argVals[2]);
+
+            if (isLoadSysIns(ins))
+                addLoadSys(id, effAdr, 'x);
+
+            if (TMP_isCrossDomainUop(uname))
                 addCrossDomain(id);
-            end
         endfunction
 
         function automatic void addLoadAq(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
@@ -73,15 +66,15 @@
             stores.push_back('{id, adr, val, adr, padr, size, isFw});
         endfunction
 
-            function automatic void addNoAccess(input InsId id, input Mword adr);
-                transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
-                loads.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
-            endfunction
+        function automatic void addNoAccess(input InsId id, input Mword adr);
+            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
+            loads.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
+        endfunction
 
-            function automatic void addInvalidation(input InsId id, input Mword adr);
-                transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
-                stores.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
-            endfunction
+        function automatic void addInvalidation(input InsId id, input Mword adr);
+            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
+            stores.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
+        endfunction
 
         function automatic void addStore(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
             transactions.push_back('{id, adr, val, adr, padr, size, 0});

@@ -126,9 +126,7 @@ module MemSubpipe#()
         UopName uname = decUname(p.uid);
 
         AccessSize trSize = getTransactionSize(uname);
-
         Mword vadr = isUpper ? adr - (adr % trSize) + trSize : adr;
-
         AccessInfo aInfo = analyzeAccess(vadr, getTransactionSize(uname));
 
         if (!p.active) return res;
@@ -242,7 +240,6 @@ module MemSubpipe#()
             insMap.setException(U2M(p.uid), PE_MEM_INVALID_ADDRESS);
             return res;
         end
-
 
         case (p.memClass)
             MC_SYS: begin
@@ -413,11 +410,9 @@ module MemSubpipe#()
             res.status = ES_OK;
             res.result = cacheResp.data;
             insMap.setActualResult(uid, res.result);
-               // $error("tr gets value: %p", cacheResp.data);
         end
         else if (decUname(uid) inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
             res.status = ES_OK;
-               // $error("pref done: %p", uid);
         end
         else if (isLoadMemUop(decUname(uid))) begin
             // First run of block-crossing load?
