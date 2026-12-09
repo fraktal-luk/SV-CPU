@@ -133,18 +133,13 @@ module MemSubpipe#()
 
         if (!p.active) return res;
 
-            // if (uname == UOP_mem_translate) begin
-            //     $error("Mem tranalte: %p", p.uid);
-            // end
-
         res.active = 1;
 
         res.invalid = !isStoreSysUop(uname) && !isLoadSysUop(uname) && !virtualAddressValid(adr);
 
         res.info.size = trSize;
 
-            //res.noAlloc = (uname inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns}) || isCacheInvUop(uname);
-            res.noAlloc = isNoAccessUop(uname) || isCacheInvUop(uname) || (uname inside {UOP_i2f, UOP_f2i});
+        res.noAlloc = isNoAccessUop(uname) || isCacheInvUop(uname) || (uname inside {UOP_i2f, UOP_f2i});
 
         res.store = isStoreUop(uname);
         res.sys = isLoadSysUop(uname) || isStoreSysUop(uname);
@@ -255,9 +250,6 @@ module MemSubpipe#()
             end
 
             MC_CROSS_DOMAIN: begin
-
-                    $error("-------CD op\n%p\n%p", p, sqResp);
-
                 if (sqResp.status == ES_SQ_MISS) begin
                     res.status = ES_SQ_MISS;
                     return res;

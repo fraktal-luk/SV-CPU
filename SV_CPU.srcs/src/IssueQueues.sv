@@ -125,10 +125,7 @@ module IssueQueue
         foreach (array[i]) begin
             if (array[i].status == IqSuspended && array[i].barrier <= AbstractCore.barrierUnlockingMid) begin
                 array[i].status = IqActive;
-
-                    putMilestone(array[i].uid, InstructionMap:: BarrierUnset );
-
-                //$error("Unlock b %p -> %p", array[i].barrier, U2M(array[i].uid));
+                putMilestone(array[i].uid, InstructionMap::BarrierUnset);
             end
         end
     endfunction
@@ -141,10 +138,7 @@ module IssueQueue
             foreach (array[i]) begin
                 if (array[i].status == IqSuspended && array[i].memoryDep == U2M(AbstractCore.mn.uopE0[p].uid)) begin
                     array[i].status = IqActive;
-
-                        putMilestone(array[i].uid, InstructionMap:: MemDepUnset );
-
-                    //$error("Unlock S %p -> %p", array[i].memoryDep, U2M(array[i].uid));
+                    putMilestone(array[i].uid, InstructionMap::MemDepUnset);
                 end
             end
         end
@@ -314,13 +308,12 @@ module IssueQueue
 
         if (barrier != -1) begin
             status = IqSuspended;
-                putMilestone(inUop, InstructionMap:: BarrierSet );
+            putMilestone(inUop, InstructionMap:: BarrierSet );
         end
 
         if (memDep != -1) begin
             status = IqSuspended;
-
-                putMilestone(inUop, InstructionMap:: MemDepSet );
+            putMilestone(inUop, InstructionMap:: MemDepSet );
         end
 
         if (0) status = IqLocked; // TODO: when resource conflicts like divider/multiplier competition come into play

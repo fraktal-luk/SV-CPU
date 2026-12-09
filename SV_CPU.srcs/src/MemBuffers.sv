@@ -152,9 +152,7 @@ module StoreQueue
 
         if (SQ_RETAIN && IS_STORE_QUEUE) begin
             if (AbstractCore.writeBuffer.drainHead.mid != -1) begin
-                //if (!(decMainUop(content[drainPointer % SIZE].mid) inside {UOP_i2f, UOP_f2i})) begin
-                    assert (AbstractCore.writeBuffer.drainHead.mid == content[drainPointer % SIZE].mid) else $error("Not matching n id drain %d/%d", AbstractCore.writeBuffer.drainHead.mid, content[drainPointer % SIZE].mid);            
-                //end
+                assert (AbstractCore.writeBuffer.drainHead.mid == content[drainPointer % SIZE].mid) else $error("Not matching n id drain %d/%d", AbstractCore.writeBuffer.drainHead.mid, content[drainPointer % SIZE].mid);            
                 content[drainPointer % SIZE] = EMPTY_QENTRY;
                 drainPointer = (drainPointer+1) % (2*SIZE);
             end
@@ -284,7 +282,6 @@ module TmpSubSq();
         end
         
         updateStoreData();
-
     endtask
 
 
@@ -342,9 +339,7 @@ module TmpSubSq();
         if (tr.size() == 0) tr = AbstractCore.memTracker.committedStores.find_first with (item.owner == mid); // ... so may be already here
 
         if (decMainUop(mid) == UOP_mem_sts) return; // Not checking sys stores
-
         if (isMemBarrierUop(decMainUop(mid))) return;
-
         if (isCacheInvUop(decMainUop(mid))) return;
 
         assert (tr[0].adr === adr && tr[0].val === value) else $error("Wrong store: Mop %d, %d@%d\n%p\n%p", mid, value, adr, tr[0],  StoreQueue.insMap.get(mid));
@@ -368,10 +363,6 @@ module TmpSubSq();
         if (dataUop.active && isStoreDataUop(decUname(dataUop.uid))) begin
             int dataFound[$] = StoreQueue.content.find_first_index with (item.mid == U2M(dataUop.uid));
             assert (dataFound.size() == 1) else $fatal(2, "Not found SQ entry");
-
-                    if (decMainUop(U2M(dataUop.uid)) inside {UOP_i2f, UOP_i2f}) begin
-                        $error("---Store data\n%p", dataUop);
-                    end
 
             updateStoreDataImpl(StoreQueue.content[dataFound[0]], dataUop);
             dataUop.result = StoreQueue.content[dataFound[0]].translation.padr; // This may be used in the future for waking up RQ when missed on store forwarding
@@ -433,7 +424,7 @@ endmodule
 
 module TmpSubLq();
 
-        SovDesc sovTable[$];
+    SovDesc sovTable[$];
 
     LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY;
     InsId oldestSovId = -1;
@@ -443,13 +434,9 @@ module TmpSubLq();
 
         if (found.size() > 0) begin
             SovDesc desc = sovTable[found[0]];
-
             desc.storeMid = -1; // CAREFUL: it will serve as barrier, so must be cleared
 
-            //$error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
-            
             AbstractCore.sovPredictor.add(desc);
-
             sovTable.delete(found[0]);
         end
     endtask
@@ -520,17 +507,16 @@ module TmpSubLq();
         if (oldestFound.size() > 0) oldestRefetchEntry <= oldestFound[0];
         else oldestRefetchEntry <= LoadQueueHelper::EMPTY_QENTRY;
 
-            if (oldestFound.size() > 0) mid = oldestFound[0].mid;
+        if (oldestFound.size() > 0) mid = oldestFound[0].mid;
 
         oldestSovId <= mid;
-
     endfunction
-
 
 
     function automatic UopPacket scanLoadQueue(ref LqEntry entries[LQ_SIZE], input InsId id, input Dword padr, input AccessSize trSize);
         // We search for all matching entries
-        int found[$] = entries.find_index with (item.mid > id && item.translation.present && item.valReady && memOverlap(item.translation.padr, item.accessDesc.info.size, padr, trSize));
+        int found[$] = entries.find_index with (item.mid > id && item.translation.present && item.valReady
+                                                    && memOverlap(item.translation.padr, item.accessDesc.info.size, padr, trSize));
 
         if (found.size() == 0) return EMPTY_UOP_PACKET;
 
@@ -584,8 +570,6 @@ module TmpSubLq();
         };
     endfunction
 
-
-
     function automatic void clearSovTable();
         sovTable.delete();
     endfunction
@@ -631,7 +615,6 @@ module TmpSubBr();
         end
         
         assert (actualTarget === target) else $error("Branch %p committed not matching: %d // %d", uname, actualTarget, target);
-        
     endtask
 
 

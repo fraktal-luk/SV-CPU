@@ -44,14 +44,12 @@ module ReplayQueue(
     int numUsed = 0;
     logic accept;
 
-
     TMP_Entry entries[SIZE] = '{default: TMP_EMPTY_ENTRY};
 
     typedef int InputLocs[N_MEM_PORTS];
 
     UopPacket issued0 = EMPTY_UOP_PACKET,
               issued1 = EMPTY_UOP_PACKET;
-
 
     always @(posedge clk) begin
         if (lateEventInfo.redirect || branchEventInfo.redirect) begin
@@ -67,7 +65,6 @@ module ReplayQueue(
         issued1 <= tickP(issued0);
         numUsed = getNumUsed();
     end
-
 
 
     task automatic writeInput();

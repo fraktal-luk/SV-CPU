@@ -221,7 +221,7 @@ module AbstractCore
 
             memTracker.flushAll();
             
-                sovPredictor.flushAll();
+            sovPredictor.flushAll();
 
             // CAREFUL: when this happens, commitInds + markers must have been updated by last effecive op.
             // So this must be on a later cycle than update 
@@ -242,7 +242,7 @@ module AbstractCore
 
             memTracker.flush(branchEventInfo.eventMid);
             
-                sovPredictor.flush(branchEventInfo.eventMid);
+            sovPredictor.flush(branchEventInfo.eventMid);
 
             renameInds <= causingCP.inds;  // @INDS
             renameMarkersU = causingCP.markers; // @MARKERS
@@ -289,14 +289,13 @@ module AbstractCore
         // Clear barriers that are becoming outdated
         releaseMarkers(renameMarkersU, barrierUnlocking, barrierUnlockingMid); // @MARKERS
 
-            sovPredictor.releaseLocks();
+        sovPredictor.releaseLocks();
 
         renameInds <= renameIndsU;
         renameMarkers <= renameMarkersU;
 
         stageRename1 <= theFrontend.stageRename0;
         stageRename1.arr <= ops;
-
 
         begin
             RenamePatch patch;
@@ -368,14 +367,40 @@ module AbstractCore
             renamedEmul.drain();
             renamedEmul.catchDbTrap();
 
-            if (isStoreIns(ins) || isLoadIns(ins) || isMemBarrierIns(ins) || isCacheInvIns(ins) || isNoAccessIns(ins)
-                    || (ins.def.o inside {O_i2f, O_f2i}))
+            if (insUsesMemTracker(ins))
                 memTracker.add(id, ii.mainUop, ins, argVals, tr.padr); // DB
 
             if (isBranchIns(ins))
                 saveCP(id, currentBranch, currentSlot, fs.predState, fs.ownPredF2, renameIndsBefore, renameMarkersBefore); // Crucial state
         end
     endtask
+
+
+    function automatic logic usesWriteBuffer(input UopName uname);
+        return isStoreUop(uname)
+            || isMemBarrierUop(uname)
+            || isCacheInvUop(uname)
+            || (uname inside {UOP_i2f, UOP_f2i});
+    endfunction
+
+    function automatic logic uopUsesMemTracker(input UopName uname);
+        return isStoreUop(uname)
+            || isLoadUop(uname)
+            || isMemBarrierUop(uname)
+            || isCacheInvUop(uname)
+            || isNoAccessUop(uname)
+            || (uname inside {UOP_i2f, UOP_f2i});
+    endfunction
+
+    function automatic logic insUsesMemTracker(input AbstractInstruction ins);
+        return isStoreIns(ins)
+            || isLoadIns(ins)
+            || isMemBarrierIns(ins)
+            || isCacheInvIns(ins)
+            || isNoAccessIns(ins)
+            || (ins.def.o inside {O_i2f, O_f2i});
+    endfunction
+
 
 
     function automatic InstructionInfo updateII(
@@ -452,14 +477,12 @@ module AbstractCore
 
         // If unlocking now and latest barrier is being unlocked (or should have been), ignore the barrier
         if (isMemIns(ins)) begin
-            //if (!barrierUnlocking || barrierUnlockingMid < renameMarkersBefore.mbF) begin  // @MARKERS
             if (!releasingBarrier(renameMarkersBefore.mbF)) begin
                 mainUinfo.barrier = renameMarkersBefore.mbF;
             end
         end
 
         mainUinfo.memoryDep = -1;
-
 
         if (isStoreMemIns(ins)) begin
             SovDesc desc[$] = sovPredictor.descriptors.find_first with (item.storeAdr == adr);
@@ -593,7 +616,7 @@ module AbstractCore
                 eventSlot = i;
                 TMP_checkCtrl(theId, ii);
 
-                    if (foundEvent && !nonBreakpointEvent) putMilestoneM(theId, InstructionMap::FireDbEvent);
+                if (foundEvent && !nonBreakpointEvent) putMilestoneM(theId, InstructionMap::FireDbEvent);
             end
         end
 
@@ -603,7 +626,6 @@ module AbstractCore
         commitMarkers <= commitMarkersU;
 
         registerUnit.releaseRegs(theRob.prevRow, nonBreakpointEvent, eventSlot);
-
     endtask
 
 
@@ -711,13 +733,11 @@ module AbstractCore
         end
 
         // RET: update WQ
-        if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || (mainUop inside {UOP_i2f, UOP_f2i}))
-            writeBuffer.add(id, abnormal);
+        //if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || (mainUop inside {UOP_i2f, UOP_f2i}))
+        if (usesWriteBuffer(mainUop)) writeBuffer.add(id, abnormal);
 
         // RET: free DB queues
-        if (isStoreUop(mainUop) || isLoadUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || isNoAccessUop(mainUop)
-            || (mainUop inside {UOP_i2f, UOP_f2i}))
-            memTracker.remove(id);
+        if (uopUsesMemTracker(mainUop)) memTracker.remove(id);
 
         branchTracker.updateBpState(insInfo);
     endtask
@@ -941,11 +961,8 @@ module AbstractCore
     endfunction
 
 
-
     task automatic writeResult(input UopPacket p);
         if (!p.active) return;
-        // putMilestone(p.uid, InstructionMap::WriteResult);
-        //registerUnit.registerTracker.writeValue(decUname(p.uid), decId(U2M(p.uid)).dest, p.uid, p.result);
         registerUnit.write(decUname(p.uid), decId(U2M(p.uid)).dest, p.uid, p.result);
     endtask
 
