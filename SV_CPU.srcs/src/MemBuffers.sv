@@ -110,7 +110,10 @@ module StoreQueue
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname) || (uname inside {UOP_i2f, UOP_f2i}))  
+            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname)
+                //|| (uname inside {UOP_i2f, UOP_f2i})
+                || TMP_isCrossDomainUop(uname)
+                )  
          || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
@@ -199,7 +202,8 @@ module TmpSubSq();
     UopPacket storeDataD0_E, storeDataD1_E, storeDataD2_E;
 
     task automatic verify(input SqEntry entry);
-        if (decMainUop(entry.mid) inside {UOP_i2f, UOP_f2i})
+        //if (decMainUop(entry.mid) inside {UOP_i2f, UOP_f2i})
+        if (TMP_isCrossDomainUop(decMainUop(entry.mid)))
             return;
 
         checkStore(entry.mid, entry.accessDesc.info.vadr, entry.val);
@@ -217,7 +221,8 @@ module TmpSubSq();
 
             StoreQueue.responseE1d_N[p] <= EMPTY_UOP_PACKET;
 
-            if (decUname(loadOp.uid) inside {UOP_i2f, UOP_f2i}) begin
+            //if (decUname(loadOp.uid) inside {UOP_i2f, UOP_f2i}) begin
+            if (TMP_isCrossDomainUop(decUname(loadOp.uid))) begin
                 int index = findIndex(loadOp.uid);
                 if (StoreQueue.content[index].valReady)
                     StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_OK, EMPTY_POISON, StoreQueue.content[index].val};
