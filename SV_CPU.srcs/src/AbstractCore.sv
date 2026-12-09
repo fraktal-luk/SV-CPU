@@ -380,7 +380,7 @@ module AbstractCore
         return isStoreUop(uname)
             || isMemBarrierUop(uname)
             || isCacheInvUop(uname)
-            || (uname inside {UOP_i2f, UOP_f2i});
+            || TMP_isCrossDomainUop(uname);// (uname inside {UOP_i2f, UOP_f2i});
     endfunction
 
     function automatic logic uopUsesMemTracker(input UopName uname);
@@ -389,7 +389,7 @@ module AbstractCore
             || isMemBarrierUop(uname)
             || isCacheInvUop(uname)
             || isNoAccessUop(uname)
-            || (uname inside {UOP_i2f, UOP_f2i});
+            || TMP_isCrossDomainUop(uname);//(uname inside {UOP_i2f, UOP_f2i});
     endfunction
 
     function automatic logic insUsesMemTracker(input AbstractInstruction ins);
@@ -733,7 +733,6 @@ module AbstractCore
         end
 
         // RET: update WQ
-        //if (isStoreUop(mainUop) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop) || (mainUop inside {UOP_i2f, UOP_f2i}))
         if (usesWriteBuffer(mainUop)) writeBuffer.add(id, abnormal);
 
         // RET: free DB queues
