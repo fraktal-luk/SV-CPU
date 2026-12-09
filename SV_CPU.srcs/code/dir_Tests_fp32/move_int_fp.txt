@@ -1,11 +1,25 @@
 
 @section prog_main
-	
+
+	jl r31, $get_adr_data_main
+	or_r  r8, r0, r1
+
+	jl r31, $get_adr_data_output
+	or_r  r9, r0, r1
+
+
 	add_i r10, r0, 764
+	add_i r20, r0, 1013
 
 	m2f   f2, r10
-
 	m2i   r11, f2
+
+	m2f   f3, r20
+	m2i   r12, f3
+
+	sti_i r11, r9, 0
+	sti_i r12, r9, 4
+	stf_i f2, r9, 8
 
 	sys_dbcall
 
@@ -18,4 +32,6 @@
 
 
 @section output
-
+	764
+	1013
+	764
