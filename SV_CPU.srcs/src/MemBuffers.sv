@@ -107,10 +107,14 @@ module StoreQueue
         return id != -1 && id <= AbstractCore.theRob.prevReadId;
     endfunction
 
+        function automatic logic usedSQ(input UopName uname);
+            return isStoreUop(uname) || isMemBarrierUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname);
+        endfunction
+
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname))  
+            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname)))
          || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
@@ -252,18 +256,18 @@ module TmpSubSq();
             UopName uname = decUname(packet.uid);
             if (!packet.active || !appliesU(uname)) continue;
 
+            if (!(isStoreRelUop(uname) && packet.status != ES_BEGIN)) continue;
+
             begin
-               DataCacheOutput dcOut = mn.cacheOutE1[p];
-               int index = findIndex(packet.uid);
+                DataCacheOutput dcOut = mn.cacheOutE1[p];
+                int index = findIndex(packet.uid);
 
                // On first run of StoreRel we find out whether the store succeeds
-               if (isStoreRelUop(uname) && packet.status != ES_BEGIN) begin
-                    StoreQueue.content[index].waitCond = 0;
-                    if (dcOut.lock == 1)
-                        StoreQueue.content[index].suppress = 0;
-                    else
-                        StoreQueue.content[index].suppress = 1;
-               end
+               
+               //if (isStoreRelUop(uname) && packet.status != ES_BEGIN) begin
+                StoreQueue.content[index].waitCond = 0;
+                StoreQueue.content[index].suppress = !(dcOut.lock === 1);
+               //end
             end
         end
 
@@ -288,6 +292,8 @@ module TmpSubSq();
     function automatic UopPacket scanStoreQueue(ref SqEntry entries[SQ_SIZE], input InsId id, input Translation tr, input AccessDesc aDesc);
         AccessSize loadSize = aDesc.info.size;
         UopPacket res;
+        // TODO: in SQ Entry explicitly mark whether it should be forwarded or ignored
+        //        Also mark it in mamTracker
         SqEntry found[$] = entries.find with ( item.mid != -1 && item.mid < id 
                                             && item.translation.present && !item.accessDesc.sys && !item.suppress && !item.invalidate // NOTE: suppress means failed st cond
                                             && memOverlap(item.translation.padr, item.accessDesc.info.size, tr.padr, loadSize));
