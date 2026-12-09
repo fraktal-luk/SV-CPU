@@ -107,15 +107,11 @@ module StoreQueue
         return id != -1 && id <= AbstractCore.theRob.prevReadId;
     endfunction
 
-        function automatic logic usedSQ(input UopName uname);
-            return isStoreUop(uname) || isMemBarrierUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname);
-        endfunction
-
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname)))
-         || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
+            (IS_STORE_QUEUE && usesSQ(uname))
+         || (IS_LOAD_QUEUE && usesLQ(uname)) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
     endfunction
@@ -262,12 +258,9 @@ module TmpSubSq();
                 DataCacheOutput dcOut = mn.cacheOutE1[p];
                 int index = findIndex(packet.uid);
 
-               // On first run of StoreRel we find out whether the store succeeds
-               
-               //if (isStoreRelUop(uname) && packet.status != ES_BEGIN) begin
+                // On first run of StoreRel we find out whether the store succeeds
                 StoreQueue.content[index].waitCond = 0;
                 StoreQueue.content[index].suppress = !(dcOut.lock === 1);
-               //end
             end
         end
 
@@ -294,8 +287,8 @@ module TmpSubSq();
         UopPacket res;
         // TODO: in SQ Entry explicitly mark whether it should be forwarded or ignored
         //        Also mark it in mamTracker
-        SqEntry found[$] = entries.find with ( item.mid != -1 && item.mid < id 
-                                            && item.translation.present && !item.accessDesc.sys && !item.suppress && !item.invalidate // NOTE: suppress means failed st cond
+        SqEntry found[$] = entries.find with ( item.mid != -1 && item.mid < id      // NOTE: suppress means failed st cond
+                                            && item.translation.present && !item.accessDesc.sys && !item.suppress && !item.invalidate
                                             && memOverlap(item.translation.padr, item.accessDesc.info.size, tr.padr, loadSize));
         SqEntry fwEntry;
 
@@ -342,11 +335,13 @@ module TmpSubSq();
 
     function automatic void checkStore(input InsId mid, input Mword adr, input Mword value);
         Transaction tr[$] = AbstractCore.memTracker.stores.find_first with (item.owner == mid); // removal from tracker is unordered w.r.t. this...
-        if (tr.size() == 0) tr = AbstractCore.memTracker.committedStores.find_first with (item.owner == mid); // ... so may be already here
+        UopName mainUop = decMainUop(mid);
 
-        if (decMainUop(mid) == UOP_mem_sts) return; // Not checking sys stores
-        if (isMemBarrierUop(decMainUop(mid))) return;
-        if (isCacheInvUop(decMainUop(mid))) return;
+        if (tr.size() == 0)
+            tr = AbstractCore.memTracker.committedStores.find_first with (item.owner == mid); // ... so may be already here
+
+        if ((mainUop == UOP_mem_sts) || isMemBarrierUop(mainUop) || isCacheInvUop(mainUop))
+            return;
 
         assert (tr[0].adr === adr && tr[0].val === value) else $error("Wrong store: Mop %d, %d@%d\n%p\n%p", mid, value, adr, tr[0],  StoreQueue.insMap.get(mid));
     endfunction
@@ -354,7 +349,7 @@ module TmpSubSq();
     function automatic void updateEntry(ref SqEntry entry, input UopPacket p, input Translation tr, input AccessDesc desc);
         UopName uname = decUname(p.uid);
 
-        if (isStoreUop(uname)  || isCacheInvUop(uname)) begin
+        if (isStoreUop(uname) || isCacheInvUop(uname)) begin
             entry.accessDesc = desc;
             entry.translation = tr;
         end

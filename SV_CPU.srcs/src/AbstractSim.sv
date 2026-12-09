@@ -451,6 +451,15 @@ package AbstractSim;
         endfunction
 
 
+        function automatic logic usesSQ(input UopName uname);
+            return isStoreUop(uname) || isMemBarrierUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname);
+        endfunction
+
+        function automatic logic usesLQ(input UopName uname);
+            return isLoadUop(uname) || isNoAccessUop(uname);
+        endfunction
+
+
         typedef struct {
             InsId storeMid;
             Mword storeAdr;
