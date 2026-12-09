@@ -146,7 +146,8 @@ module ReplayQueue(
                 end
 
                 ES_SQ_MISS: begin
-                    if (decMainUop(U2M(entries[i].uid)) inside {UOP_i2f, UOP_f2i}) begin
+                    UopName uname = decMainUop(U2M(entries[i].uid));
+                    if (TMP_isCrossDomainUop(uname)) begin
                         if (storeDataActive && (U2M(entries[i].uid) == U2M(wrInput.uid)))
                             entries[i].ready = 1;
                     end

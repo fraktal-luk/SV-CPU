@@ -57,7 +57,8 @@
                 addLoadSys(id, effAdr, 'x);
             end
 
-                if (uname inside {UOP_i2f, UOP_f2i}) begin
+                //if (uname inside {UOP_i2f, UOP_f2i}) begin
+                if (TMP_isCrossDomainUop(uname)) begin
                     addCrossDomain(id);
                 end
         endfunction

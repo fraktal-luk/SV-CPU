@@ -352,7 +352,8 @@ module TmpSubSq();
             entry.accessDesc = desc;
             entry.translation = tr;
         end
-        else if (isMemBarrierUop(uname) || (uname inside {UOP_i2f, UOP_f2i})) begin
+        //else if (isMemBarrierUop(uname) || (uname inside {UOP_i2f, UOP_f2i})) begin
+        else if (isMemBarrierUop(uname) || TMP_isCrossDomainUop(uname)) begin
         end
         else $fatal(2, "This op is not. it is %p", uname);
     endfunction
