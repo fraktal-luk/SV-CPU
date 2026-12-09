@@ -110,10 +110,7 @@ module StoreQueue
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname)
-                //|| (uname inside {UOP_i2f, UOP_f2i})
-                || TMP_isCrossDomainUop(uname)
-                )  
+            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname))  
          || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
@@ -202,7 +199,6 @@ module TmpSubSq();
     UopPacket storeDataD0_E, storeDataD1_E, storeDataD2_E;
 
     task automatic verify(input SqEntry entry);
-        //if (decMainUop(entry.mid) inside {UOP_i2f, UOP_f2i})
         if (TMP_isCrossDomainUop(decMainUop(entry.mid)))
             return;
 
@@ -221,7 +217,6 @@ module TmpSubSq();
 
             StoreQueue.responseE1d_N[p] <= EMPTY_UOP_PACKET;
 
-            //if (decUname(loadOp.uid) inside {UOP_i2f, UOP_f2i}) begin
             if (TMP_isCrossDomainUop(decUname(loadOp.uid))) begin
                 int index = findIndex(loadOp.uid);
                 if (StoreQueue.content[index].valReady)
@@ -357,7 +352,6 @@ module TmpSubSq();
             entry.accessDesc = desc;
             entry.translation = tr;
         end
-        //else if (isMemBarrierUop(uname) || (uname inside {UOP_i2f, UOP_f2i})) begin
         else if (isMemBarrierUop(uname) || TMP_isCrossDomainUop(uname)) begin
         end
         else $fatal(2, "This op is not. it is %p", uname);

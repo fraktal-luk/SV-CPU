@@ -649,9 +649,7 @@ module IssueQueueComplex(
                 UopId uid = '{gr[i].mid, u};
                 UopName uname = decUname(uid);                          // module dependence
 
-                if (isMemUop(uname) || isLoadSysUop(uname) || isStoreSysUop(uname) || TMP_isCrossDomainUop(uname)
-                    //|| (uname inside {UOP_i2f, UOP_f2i})
-                    ) res.mem[i] = uid;
+                if (isMemUop(uname) || isLoadSysUop(uname) || isStoreSysUop(uname) || TMP_isCrossDomainUop(uname)) res.mem[i] = uid;
                 else if (isStoreDataUop(uname)) res.storeData[i] = uid;
                 else if (isBranchUop(uname)) res.branch[i] = uid;
                 else if (isIntDividerUop(uname)) res.idivider[i] = uid;

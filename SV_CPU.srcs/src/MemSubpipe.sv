@@ -139,7 +139,7 @@ module MemSubpipe#()
 
         res.info.size = trSize;
 
-        res.noAlloc = isNoAccessUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname); //(uname inside {UOP_i2f, UOP_f2i});
+        res.noAlloc = isNoAccessUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname);
 
         res.store = isStoreUop(uname);
         res.sys = isLoadSysUop(uname) || isStoreSysUop(uname);
@@ -209,7 +209,7 @@ module MemSubpipe#()
                 res.memClass = MC_BARRIER;
             else if (isLoadSysUop(uname) || isStoreSysUop(uname))
                 res.memClass = MC_SYS;
-            else if (TMP_isCrossDomainUop(uname))//(uname inside {UOP_i2f, UOP_f2i})
+            else if (TMP_isCrossDomainUop(uname))
                 res.memClass = MC_CROSS_DOMAIN;
             else
                 res.memClass = MC_NORMAL;

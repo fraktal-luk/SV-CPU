@@ -380,7 +380,7 @@ module AbstractCore
         return isStoreUop(uname)
             || isMemBarrierUop(uname)
             || isCacheInvUop(uname)
-            || TMP_isCrossDomainUop(uname);// (uname inside {UOP_i2f, UOP_f2i});
+            || TMP_isCrossDomainUop(uname);
     endfunction
 
     function automatic logic uopUsesMemTracker(input UopName uname);
@@ -389,7 +389,7 @@ module AbstractCore
             || isMemBarrierUop(uname)
             || isCacheInvUop(uname)
             || isNoAccessUop(uname)
-            || TMP_isCrossDomainUop(uname);//(uname inside {UOP_i2f, UOP_f2i});
+            || TMP_isCrossDomainUop(uname);
     endfunction
 
     function automatic logic insUsesMemTracker(input AbstractInstruction ins);

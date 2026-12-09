@@ -57,10 +57,9 @@
                 addLoadSys(id, effAdr, 'x);
             end
 
-                //if (uname inside {UOP_i2f, UOP_f2i}) begin
-                if (TMP_isCrossDomainUop(uname)) begin
-                    addCrossDomain(id);
-                end
+            if (TMP_isCrossDomainUop(uname)) begin
+                addCrossDomain(id);
+            end
         endfunction
 
         function automatic void addLoadAq(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);

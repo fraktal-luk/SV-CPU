@@ -442,7 +442,6 @@ package AbstractSim;
         inds.rename = (inds.rename + 1) % (2*ROB_SIZE);
         if (isBranchUop(mainUop)) inds.bq = (inds.bq + 1) % (2*BC_QUEUE_SIZE);
         if (isLoadUop(mainUop)) inds.lq = (inds.lq + 1) % (2*LQ_SIZE);
-        //if (isStoreUop(mainUop) || (mainUop inside {UOP_i2f, UOP_f2i})) inds.sq = (inds.sq + 1) % (2*SQ_SIZE);
         if (isStoreUop(mainUop) || TMP_isCrossDomainUop(mainUop)) inds.sq = (inds.sq + 1) % (2*SQ_SIZE);
     endfunction
 
