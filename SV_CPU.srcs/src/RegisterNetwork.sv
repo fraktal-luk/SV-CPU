@@ -27,7 +27,6 @@ module RegisterNetwork();
 
 
 
-
     // Used before Exec0 to get final values
     function automatic Mword3 getAndVerifyArgs(input UopId uid);
         InsDependencies deps = AbstractCore.insMap.getU(uid).deps;
@@ -127,44 +126,41 @@ module RegisterNetwork();
 
 
 
+    function automatic IntByStage trsInt(input ForwardingElement imgs[N_INT_PORTS][-3:2]);
+        IntByStage res;
+        
+        foreach (imgs[p]) begin
+            ForwardingElement img[-3:2] = imgs[p];
+            foreach (img[s])
+                res[s][p] = img[s];
+        end
+        
+        return res;
+    endfunction
 
+    function automatic MemByStage trsMem(input ForwardingElement imgs[N_MEM_PORTS][-3:2]);
+        MemByStage res;
+        
+        foreach (imgs[p]) begin
+            ForwardingElement img[-3:2] = imgs[p];
+            foreach (img[s])
+                res[s][p] = img[s];
+        end
+        
+        return res;
+    endfunction
 
-        function automatic IntByStage trsInt(input ForwardingElement imgs[N_INT_PORTS][-3:2]);
-            IntByStage res;
-            
-            foreach (imgs[p]) begin
-                ForwardingElement img[-3:2] = imgs[p];
-                foreach (img[s])
-                    res[s][p] = img[s];
-            end
-            
-            return res;
-        endfunction
-
-        function automatic MemByStage trsMem(input ForwardingElement imgs[N_MEM_PORTS][-3:2]);
-            MemByStage res;
-            
-            foreach (imgs[p]) begin
-                ForwardingElement img[-3:2] = imgs[p];
-                foreach (img[s])
-                    res[s][p] = img[s];
-            end
-            
-            return res;
-        endfunction
-
-        function automatic VecByStage trsVec(input ForwardingElement imgs[N_VEC_PORTS][-3:2]);
-            VecByStage res;
-            
-            foreach (imgs[p]) begin
-                ForwardingElement img[-3:2] = imgs[p];
-                foreach (img[s])
-                    res[s][p] = img[s];
-            end
-            
-            return res;
-        endfunction
-
+    function automatic VecByStage trsVec(input ForwardingElement imgs[N_VEC_PORTS][-3:2]);
+        VecByStage res;
+        
+        foreach (imgs[p]) begin
+            ForwardingElement img[-3:2] = imgs[p];
+            foreach (img[s])
+                res[s][p] = img[s];
+        end
+        
+        return res;
+    endfunction
 
 
 

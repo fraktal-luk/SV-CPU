@@ -187,14 +187,12 @@ module MemSubpipe#()
     endtask
 
 
-
     function automatic UopMemPacket updateE0(input UopMemPacket p, input Mword adr);
         UopMemPacket res = p;
-        UopName uname;
+        UopName uname = decUname(p.uid);
 
-        if (!p.active) return res;
-      
-        uname = decUname(p.uid);
+        if (!p.active)
+            return res;
 
         if (p.memClass != MC_UPPER_B)
             res.result = adr;
@@ -228,11 +226,10 @@ module MemSubpipe#()
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
         UopMemPacket res = p;
         UopId uid = p.uid;
-        UopName uname;
+        UopName uname = decUname(uid);
 
-        if (!p.active) return res;
-
-        uname = decUname(uid);
+        if (!p.active)
+            return res;
 
         if (ad.invalid) begin
             res.status = ES_INVALID;
@@ -402,19 +399,20 @@ module MemSubpipe#()
                                                      input UopPacket sqResp, input UopPacket lqResp);
         UopPacket res = p;
         UopId uid = p.uid;
+        UopName uname = decUname(uid);
 
         assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
         // No misses or special actions, typical load/store
-        if (decUname(uid) == UOP_mem_translate) begin
+        if (uname == UOP_mem_translate) begin
             res.status = ES_OK;
             res.result = cacheResp.data;
             insMap.setActualResult(uid, res.result);
         end
-        else if (decUname(uid) inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+        else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
             res.status = ES_OK;
         end
-        else if (isLoadMemUop(decUname(uid))) begin
+        else if (isLoadMemUop(uname)) begin
             // First run of block-crossing load?
             if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
                 res.memClass = MC_UPPER_B;
@@ -438,7 +436,7 @@ module MemSubpipe#()
                     end
                     else begin
                         res.status = ES_OK;
-                        res.result = loadValue(sqResp.result, decUname(uid));
+                        res.result = loadValue(sqResp.result, uname);
                         putMilestone(uid, InstructionMap::MemFwConsume);
                     end
                 end
@@ -447,11 +445,11 @@ module MemSubpipe#()
 
                     if (res.memClass == MC_UPPER_B) begin
                         res.status = ES_OK;
-                        res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, decUname(uid));
+                        res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
                     end
                     else begin
                         res.status = ES_OK;
-                        res.result = loadValue(cacheResp.data, decUname(uid));
+                        res.result = loadValue(cacheResp.data, uname);
                     end
                 end
 
@@ -459,7 +457,7 @@ module MemSubpipe#()
             end
         end
 
-        if (isStoreMemUop(decUname(uid))) begin
+        if (isStoreMemUop(uname)) begin
             res.status = ES_OK;
         end
 

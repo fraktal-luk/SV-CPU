@@ -54,9 +54,7 @@ module DataL1(
         else if (aDesc.sys) begin end
 
         // uncached access
-        else if (aDesc.uncachedReq) begin end
-        else if (aDesc.uncachedCollect) begin end
-        else if (aDesc.uncachedStore) begin end
+        else if (aDesc.uncachedReq || aDesc.uncachedCollect || aDesc.uncachedStore) begin end
 
         // Otherwise check translation
         else if (!virtualAddressValid(aDesc.info.vadr))
@@ -69,11 +67,10 @@ module DataL1(
             res = '{1, CR_NOT_ALLOWED, 'x, 'x};
         else if (!tr.desc.cached)
             res = '{1, CR_UNCACHED, 'x, 'x}; // Just detected uncached access, tr.desc indicates uncached
-
         else if (aDesc.noAlloc) 
             res = '{1, CR_HIT, readRes.locked, tr.padr};
         // If translation correct and content is cacheable, look at cache results
-        else if (!readRes.valid) // If doesn't actually read cache, miss is allowed
+        else if (!readRes.valid)
             res = '{1, CR_TAG_MISS, 'x, 'x};
         else
             res = '{1, CR_HIT, readRes.locked, readRes.value};
@@ -85,7 +82,6 @@ module DataL1(
     task automatic handleSingleRead(input int p);
         AccessDesc aDesc = mn.adE0[p];
 
-        //cacheResults[p] <= '{0, -1, 'x, 'x, 'x};
         cacheReadOut[p] <= EMPTY_DATA_CACHE_OUTPUT;
 
         if (!aDesc.active || $isunknown(aDesc.info.vadr)) return;
@@ -98,16 +94,14 @@ module DataL1(
             else if (p == 2) selectedResult = selectWayResultArray(tr, dataArray.rdInterface[2].aResults);
             else if (p == 3) selectedResult = selectWayResultArray(tr, dataArray.rdInterface[3].aResults);
 
-            //cacheResults[p] <= selectedResult;
             cacheReadOut[p] <= doReadAccess(tr, aDesc, selectedResult);
         end
     endtask
 
 
     task automatic handleReads();
-        foreach (mn.adE0[p]) begin
+        foreach (mn.adE0[p])
             handleSingleRead(p);
-        end
     endtask
 
     function automatic LogicA dataFillEnables();

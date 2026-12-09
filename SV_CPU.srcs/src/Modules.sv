@@ -288,10 +288,8 @@ module DividerSubpipe#(
             cnt <= -1;
         end
         
-        
         if (cnt == CONST_CYCLES-1) outputStage0 <= tickP(mainStage);
         else outputStage0 <= EMPTY_UOP_PACKET;
-        
         
         outputStage1 <= tickP(outputStage0);
         outputStage2 <= tickP(outputStage1);
@@ -478,33 +476,33 @@ module SovPredictor();
     endfunction
 
 
-        function automatic void releaseLocks();
-            foreach (AbstractCore.mn.uopE0[p]) begin
-                InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
+    function automatic void releaseLocks();
+        foreach (AbstractCore.mn.uopE0[p]) begin
+            InsId mid = U2M(AbstractCore.mn.uopE0[p].uid);
 
-                foreach (descriptors[i]) begin
-                    if (descriptors[i].storeMid == mid) begin
-                        descriptors[i].storeMid = -1;
-                    end
+            foreach (descriptors[i]) begin
+                if (descriptors[i].storeMid == mid) begin
+                    descriptors[i].storeMid = -1;
                 end
             end
-        endfunction
+        end
+    endfunction
 
 
-        function automatic void registerStore(input Mword storeAdr, input Mword storeMid);
-            foreach (descriptors[i]) begin
-                if (descriptors[i].storeAdr == storeAdr)
-                    descriptors[i].storeMid = storeMid;
-            end
-        endfunction
+    function automatic void registerStore(input Mword storeAdr, input Mword storeMid);
+        foreach (descriptors[i]) begin
+            if (descriptors[i].storeAdr == storeAdr)
+                descriptors[i].storeMid = storeMid;
+        end
+    endfunction
 
 
-        function automatic InsId findStore(input Mword loadAdr);
-            int found[$] = descriptors.find_first_index with (item.loadAdr == loadAdr);
+    function automatic InsId findStore(input Mword loadAdr);
+        int found[$] = descriptors.find_first_index with (item.loadAdr == loadAdr);
 
-            if (found.size() == 0) return -1;
+        if (found.size() == 0) return -1;
 
-            return descriptors[found[0]].storeMid;
-        endfunction
+        return descriptors[found[0]].storeMid;
+    endfunction
 
 endmodule
