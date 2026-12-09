@@ -133,18 +133,13 @@ module MemSubpipe#()
 
         if (!p.active) return res;
 
-            // if (uname == UOP_mem_translate) begin
-            //     $error("Mem tranalte: %p", p.uid);
-            // end
-
         res.active = 1;
 
         res.invalid = !isStoreSysUop(uname) && !isLoadSysUop(uname) && !virtualAddressValid(adr);
 
         res.info.size = trSize;
 
-            //res.noAlloc = (uname inside {UOP_mem_translate, UOP_mem_prefData, UOP_mem_prefIns}) || isCacheInvUop(uname);
-            res.noAlloc = isNoAccessUop(uname) || isCacheInvUop(uname);
+        res.noAlloc = isNoAccessUop(uname) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname);
 
         res.store = isStoreUop(uname);
         res.sys = isLoadSysUop(uname) || isStoreSysUop(uname);
@@ -214,6 +209,8 @@ module MemSubpipe#()
                 res.memClass = MC_BARRIER;
             else if (isLoadSysUop(uname) || isStoreSysUop(uname))
                 res.memClass = MC_SYS;
+            else if (TMP_isCrossDomainUop(uname))
+                res.memClass = MC_CROSS_DOMAIN;
             else
                 res.memClass = MC_NORMAL;
         end
@@ -252,6 +249,20 @@ module MemSubpipe#()
                 return TMP_updateSysTransfer(res, sysResp);
             end
 
+            MC_CROSS_DOMAIN: begin
+                if (sqResp.status == ES_SQ_MISS) begin
+                    res.status = ES_SQ_MISS;
+                    return res;
+                end
+                else if (sqResp.status == ES_OK) begin
+                    res.status = ES_OK;
+                    res.result = sqResp.result;
+                    insMap.setActualResult(uid, res.result);
+                    return res;
+                end
+                else
+                    $fatal(2, "Wrong SQ response");
+            end
             MC_BARRIER: begin
                 case (p.status)
                     ES_BEGIN: res.status = ES_BARRIER_1;

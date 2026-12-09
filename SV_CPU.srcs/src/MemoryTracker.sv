@@ -56,6 +56,10 @@
             if (isLoadSysIns(ins)) begin
                 addLoadSys(id, effAdr, 'x);
             end
+
+            if (TMP_isCrossDomainUop(uname)) begin
+                addCrossDomain(id);
+            end
         endfunction
 
         function automatic void addLoadAq(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
@@ -98,6 +102,12 @@
             transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0});
             loads.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0});
         endfunction
+
+        function automatic void addCrossDomain(input InsId id);            
+            transactions.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0});
+            stores.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0});
+        endfunction
+
 
         function automatic void remove(input InsId id);        
             assert (transactions[0].owner == id) begin

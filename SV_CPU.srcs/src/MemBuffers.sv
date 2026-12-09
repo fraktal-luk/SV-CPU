@@ -110,7 +110,7 @@ module StoreQueue
 
     function automatic logic appliesU(input UopName uname);        
         return (
-            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname))  
+            (IS_STORE_QUEUE && (isStoreUop(uname) || isMemBarrierUop(uname)) || isCacheInvUop(uname) || TMP_isCrossDomainUop(uname))  
          || (IS_LOAD_QUEUE && (isLoadUop(uname) || isNoAccessUop(uname))) 
          || (IS_BRANCH_QUEUE && isBranchUop(uname)) 
         );
@@ -199,6 +199,9 @@ module TmpSubSq();
     UopPacket storeDataD0_E, storeDataD1_E, storeDataD2_E;
 
     task automatic verify(input SqEntry entry);
+        if (TMP_isCrossDomainUop(decMainUop(entry.mid)))
+            return;
+
         checkStore(entry.mid, entry.accessDesc.info.vadr, entry.val);
     endtask
 
@@ -214,9 +217,15 @@ module TmpSubSq();
 
             StoreQueue.responseE1d_N[p] <= EMPTY_UOP_PACKET;
 
-            if (!loadOp.active || !isLoadMemUop(decUname(loadOp.uid))) continue;
-
-            StoreQueue.responseE1d_N[p] <= scanStoreQueue(StoreQueue.content, U2M(loadOp.uid), tr, ad);
+            if (TMP_isCrossDomainUop(decUname(loadOp.uid))) begin
+                int index = findIndex(loadOp.uid);
+                if (StoreQueue.content[index].valReady)
+                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_OK, EMPTY_POISON, StoreQueue.content[index].val};
+                else
+                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_SQ_MISS, EMPTY_POISON, 'x};
+            end
+            else if (loadOp.active && isLoadMemUop(decUname(loadOp.uid)))
+                StoreQueue.responseE1d_N[p] <= scanStoreQueue(StoreQueue.content, U2M(loadOp.uid), tr, ad);
         end
     endtask
 
@@ -273,7 +282,6 @@ module TmpSubSq();
         end
         
         updateStoreData();
-
     endtask
 
 
@@ -331,9 +339,7 @@ module TmpSubSq();
         if (tr.size() == 0) tr = AbstractCore.memTracker.committedStores.find_first with (item.owner == mid); // ... so may be already here
 
         if (decMainUop(mid) == UOP_mem_sts) return; // Not checking sys stores
-
         if (isMemBarrierUop(decMainUop(mid))) return;
-
         if (isCacheInvUop(decMainUop(mid))) return;
 
         assert (tr[0].adr === adr && tr[0].val === value) else $error("Wrong store: Mop %d, %d@%d\n%p\n%p", mid, value, adr, tr[0],  StoreQueue.insMap.get(mid));
@@ -346,7 +352,7 @@ module TmpSubSq();
             entry.accessDesc = desc;
             entry.translation = tr;
         end
-        else if (isMemBarrierUop(uname)) begin
+        else if (isMemBarrierUop(uname) || TMP_isCrossDomainUop(uname)) begin
         end
         else $fatal(2, "This op is not. it is %p", uname);
     endfunction
@@ -418,7 +424,7 @@ endmodule
 
 module TmpSubLq();
 
-        SovDesc sovTable[$];
+    SovDesc sovTable[$];
 
     LqEntry oldestRefetchEntry = LoadQueueHelper::EMPTY_QENTRY;
     InsId oldestSovId = -1;
@@ -428,13 +434,9 @@ module TmpSubLq();
 
         if (found.size() > 0) begin
             SovDesc desc = sovTable[found[0]];
-
             desc.storeMid = -1; // CAREFUL: it will serve as barrier, so must be cleared
 
-            //$error("Committing SOV: [%d] %p", found[0], sovTable[found[0]]);
-            
             AbstractCore.sovPredictor.add(desc);
-
             sovTable.delete(found[0]);
         end
     endtask
@@ -505,17 +507,16 @@ module TmpSubLq();
         if (oldestFound.size() > 0) oldestRefetchEntry <= oldestFound[0];
         else oldestRefetchEntry <= LoadQueueHelper::EMPTY_QENTRY;
 
-            if (oldestFound.size() > 0) mid = oldestFound[0].mid;
+        if (oldestFound.size() > 0) mid = oldestFound[0].mid;
 
         oldestSovId <= mid;
-
     endfunction
-
 
 
     function automatic UopPacket scanLoadQueue(ref LqEntry entries[LQ_SIZE], input InsId id, input Dword padr, input AccessSize trSize);
         // We search for all matching entries
-        int found[$] = entries.find_index with (item.mid > id && item.translation.present && item.valReady && memOverlap(item.translation.padr, item.accessDesc.info.size, padr, trSize));
+        int found[$] = entries.find_index with (item.mid > id && item.translation.present && item.valReady
+                                                    && memOverlap(item.translation.padr, item.accessDesc.info.size, padr, trSize));
 
         if (found.size() == 0) return EMPTY_UOP_PACKET;
 
@@ -569,8 +570,6 @@ module TmpSubLq();
         };
     endfunction
 
-
-
     function automatic void clearSovTable();
         sovTable.delete();
     endfunction
@@ -616,7 +615,6 @@ module TmpSubBr();
         end
         
         assert (actualTarget === target) else $error("Branch %p committed not matching: %d // %d", uname, actualTarget, target);
-        
     endtask
 
 

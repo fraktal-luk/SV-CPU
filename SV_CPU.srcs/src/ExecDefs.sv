@@ -50,6 +50,7 @@ package ExecDefs;
 
     typedef enum { // (implem)
         MC_NONE,
+            MC_CROSS_DOMAIN,
         MC_NORMAL,
         MC_BARRIER,
         MC_UNCACHED,
@@ -212,7 +213,6 @@ package ExecDefs;
         typedef ForwardingElement FEQ[$];
 
 
-
         typedef enum {
             PG_NONE, PG_INT, PG_MEM, PG_VEC
         } PipeGroup;
@@ -228,7 +228,6 @@ package ExecDefs;
         } Wakeup;
         
         localparam Wakeup EMPTY_WAKEUP = '{0, UID_NONE, PG_NONE, -1, 2, EMPTY_POISON};
-
 
 
     function automatic logic3 checkArgsReady(input InsDependencies deps, input logic intReadyV[N_REGS_INT], input logic floatReadyV[N_REGS_FLOAT]);
@@ -247,6 +246,5 @@ package ExecDefs;
     function automatic logic matchProducer(input ForwardingElement fe, input UopId producer);
         return (fe.uid != UID_NONE) && fe.uid === producer;
     endfunction
-
 
 endpackage

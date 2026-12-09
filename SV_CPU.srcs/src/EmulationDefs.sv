@@ -254,7 +254,9 @@ package EmulationDefs;
             
                 O_adrTranslate,
 
-            O_sysLoad
+            O_sysLoad,
+
+            O_f2i
         };
     endfunction
 
@@ -278,7 +280,9 @@ package EmulationDefs;
                 O_floatConv32fromU32,
 
             O_floatLoadW,
-            O_floatLoadD
+            O_floatLoadD,
+
+            O_i2f
         };
     endfunction
 
@@ -367,6 +371,9 @@ package EmulationDefs;
                 if ($signed(vals[1]) >= 0) result = {vals[0], vals[0]} << vals[1];
                 else                       result = {vals[0], vals[0]} >> -vals[1];
             end
+
+            // TODO: move Int<->FP transfers elsewhere? 
+            O_i2f, O_f2i: result = vals[0];
 
             default: $fatal(2, "Unknown operation %p", ins.def.o);
         endcase

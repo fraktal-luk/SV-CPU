@@ -664,6 +664,54 @@ package Insmap;
             res.push_back(current);
             res.push_back(lk);
         end
+        else if (current.name inside {UOP_i2f}) begin
+            UopInfo sd;
+            sd.id = '{current.id.m, 1};
+            sd.name = UOP_data_int;
+            sd.physDest = -1;
+            sd.argsE = '{default: 0};
+            sd.deps = DEFAULT_INS_DEPS;
+
+            sd.barrier = -1;
+            sd.memoryDep = -1;
+
+            sd.deps.types[2] = current.deps.types[0];
+            sd.deps.sources[2] = current.deps.sources[0];
+            sd.deps.producers[2] = current.deps.producers[0];
+            sd.argsE[2] = current.argsE[0];
+            
+            current.deps.types[0] = SRC_ZERO;
+            current.deps.sources[0] = 0;
+            current.deps.producers[0] = UID_NONE;
+            current.argsE[0] = 0;
+
+            res.push_back(current);
+            res.push_back(sd);
+        end
+        else if (current.name inside {UOP_f2i}) begin
+            UopInfo sd;
+            sd.id = '{current.id.m, 1};
+            sd.name = UOP_data_fp;
+            sd.physDest = -1;
+            sd.argsE = '{default: 0};
+            sd.deps = DEFAULT_INS_DEPS;
+
+            sd.barrier = -1;
+            sd.memoryDep = -1;
+
+            sd.deps.types[2] = current.deps.types[0];
+            sd.deps.sources[2] = current.deps.sources[0];
+            sd.deps.producers[2] = current.deps.producers[0];
+            sd.argsE[2] = current.argsE[0];
+            
+            current.deps.types[0] = SRC_ZERO;
+            current.deps.sources[0] = 0;
+            current.deps.producers[0] = UID_NONE;
+            current.argsE[0] = 0;
+
+            res.push_back(current);
+            res.push_back(sd);
+        end
         else
             res.push_back(current);
         

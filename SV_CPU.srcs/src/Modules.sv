@@ -390,8 +390,6 @@ endmodule
 
 
 
-
-
 module WriteBuffer();
 
     logic csqEmpty = 0;
