@@ -56,49 +56,49 @@
         endfunction
 
         function automatic void addLoadAq(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
-            transactions.push_back('{id, adr, val, adr, padr, size, 0});
-            loads.push_back('{id, adr, val, adr, padr, size, 0});
-            stores.push_back('{id, adr, val, adr, padr, size, 1});
+            transactions.push_back('{id, adr, val, adr, padr, size, 0, 0});
+            loads.push_back('{id, adr, val, adr, padr, size, 0, 0});
+            stores.push_back('{id, adr, val, adr, padr, size, 1, 0});
         endfunction
 
         function automatic void addBarrier(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size, input logic isFw);
-            transactions.push_back('{id, adr, val, adr, padr, size, isFw});
-            stores.push_back('{id, adr, val, adr, padr, size, isFw});
+            transactions.push_back('{id, adr, val, adr, padr, size, isFw, 0});
+            stores.push_back('{id, adr, val, adr, padr, size, isFw, 0});
         endfunction
 
         function automatic void addNoAccess(input InsId id, input Mword adr);
-            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
-            loads.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
+            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0, 0});
+            loads.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addInvalidation(input InsId id, input Mword adr);
-            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0});
-            stores.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0});
+            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0, 0});
+            stores.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addStore(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
-            transactions.push_back('{id, adr, val, adr, padr, size, 0});
-            stores.push_back('{id, adr, val, adr, padr, size, 0});
+            transactions.push_back('{id, adr, val, adr, padr, size, 0, 1});
+            stores.push_back('{id, adr, val, adr, padr, size, 0, 1});
         endfunction
 
         function automatic void addLoad(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
-            transactions.push_back('{id, adr, val, adr, padr, size, 0});
-            loads.push_back('{id, adr, val, adr, padr, size, 0});
+            transactions.push_back('{id, adr, val, adr, padr, size, 0, 0});
+            loads.push_back('{id, adr, val, adr, padr, size, 0, 0});
         endfunction
 
         function automatic void addStoreSys(input InsId id, input Mword adr, input Mword val);
-            transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0});
-            stores.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0});
+            transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
+            stores.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addLoadSys(input InsId id, input Mword adr, input Mword val);            
-            transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0});
-            loads.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0});
+            transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
+            loads.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addCrossDomain(input InsId id);            
-            transactions.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0});
-            stores.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0});
+            transactions.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0, 0});
+            stores.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0, 0});
         endfunction
 
 
@@ -137,7 +137,8 @@
         function automatic Transaction checkTransactionOverlap(input InsId id);
             Transaction allStores[$] = {committedStores, stores};
             Transaction read[$] = transactions.find_first with (item.owner == id); 
-            Transaction writers[$] = allStores.find_last with (item.owner < id && memOverlap(item.padr, (item.size), read[0].padr, (read[0].size)));
+            Transaction writers[$] = allStores.find_last 
+                        with (item.owner < id && memOverlap(item.padr, item.size, read[0].padr, read[0].size) && item.forwarded);
             return (writers.size() == 0) ? EMPTY_TRANSACTION : writers[$];
         endfunction
 

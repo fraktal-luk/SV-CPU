@@ -41,6 +41,8 @@ package Queues;
         logic waitCond;
         logic suppress;
 
+            logic forwarded;
+
         logic invalidate;
 
         logic committed;
@@ -70,7 +72,7 @@ package Queues;
 
     class StoreQueueHelper;
         typedef SqEntry Entry;
-        localparam Entry EMPTY_QENTRY = '{-1, 'x, 'x, DEFAULT_ACCESS_DESC, DEFAULT_TRANSLATION,  'x, 'x,  'x, 'x, 'x, 'x};
+        localparam Entry EMPTY_QENTRY = '{-1, 'x, 'x, DEFAULT_ACCESS_DESC, DEFAULT_TRANSLATION,  'x, 'x, 'x, 'x, 'x, 'x, 'x};
 
         localparam InstructionMap::Milestone QUEUE_ENTER = InstructionMap::SqEnter;
         localparam InstructionMap::Milestone QUEUE_FLUSH = InstructionMap::SqFlush;

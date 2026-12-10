@@ -70,8 +70,8 @@ module ReplayQueue(
     task automatic writeInput();
         InputLocs inLocs = getInputLocs();
 
-        AccessDesc adsE3[N_MEM_PORTS] = mn.adE3; // theExecBlock.accessDescs_E2;
-        Translation trsE3[N_MEM_PORTS] = mn.trE3; //theExecBlock.dcacheTranslations_E2;
+        AccessDesc adsE3[N_MEM_PORTS] = mn.adE3;
+        Translation trsE3[N_MEM_PORTS] = mn.trE3;
 
         foreach (inputUopsE0[i]) begin
             if (inputUopsE0[i].active) begin 

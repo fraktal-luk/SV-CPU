@@ -254,7 +254,7 @@ module AbstractCore
         OpSlotAF ops = theFrontend.stageRename0.arr;
         int bi = 0;
 
-        int newRegsInt[$] = registerUnit.getIntListFront(); // TODO: type PhysicalNameQ
+        PhysicalNameQ newRegsInt = registerUnit.getIntListFront();
 
         if (anyActiveB(ops))
             renameIndsU.renameG = (renameIndsU.renameG + 1) % (2*theRob.DEPTH); // @INDS

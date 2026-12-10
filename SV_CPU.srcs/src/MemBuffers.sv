@@ -285,10 +285,9 @@ module TmpSubSq();
     function automatic UopPacket scanStoreQueue(ref SqEntry entries[SQ_SIZE], input InsId id, input Translation tr, input AccessDesc aDesc);
         AccessSize loadSize = aDesc.info.size;
         UopPacket res;
-        // TODO: in SQ Entry explicitly mark whether it should be forwarded or ignored
-        //        Also mark it in mamTracker
         SqEntry found[$] = entries.find with ( item.mid != -1 && item.mid < id      // NOTE: suppress means failed st cond
-                                            && item.translation.present && !item.accessDesc.sys && !item.suppress && !item.invalidate
+                                            && item.forwarded
+                                            && item.translation.present && !item.suppress
                                             && memOverlap(item.translation.padr, item.accessDesc.info.size, tr.padr, loadSize));
         SqEntry fwEntry;
 
@@ -406,6 +405,8 @@ module TmpSubSq();
             barrierFw: isMemBarrierUop(decMainUop(mid)),
             waitCond: isStoreRelUop(decMainUop(mid)),
             suppress: 0,
+
+                forwarded: isStoreMemUop(decMainUop(mid)),
 
             invalidate: isCacheInvUop(decMainUop(mid)),
 
@@ -563,6 +564,9 @@ module TmpSubLq();
             barrierFw: 0,
             waitCond: 0,
             suppress: 0,
+
+                forwarded: 0,
+
             invalidate: 0,
 
             committed: 0,

@@ -14,9 +14,6 @@ module RegisterUnit();
     RegisterTracker #(N_REGS_INT, N_REGS_FLOAT) registerTracker = new();
 
 
-    typedef PhysicalName PhysicalNameQ[$];
-
-
     function automatic PhysicalNameQ initFreeList();
         PhysicalNameQ res = '{};
 
@@ -258,8 +255,7 @@ module RegisterUnit();
 
 
     // RENAME_WIDTH first elements of HW free list
-    // TODO: type PhysicalNameQ
-    function automatic IntQ getIntListFront();
+    function automatic PhysicalNameQ getIntListFront();
         IntQ res;
 
         for (int i = 0; i < RENAME_WIDTH; i++) begin

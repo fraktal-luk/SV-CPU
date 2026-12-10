@@ -191,7 +191,8 @@ package AbstractSim;
         CR_HIT
     } CacheReadStatus;
 
-
+    // TODO: field for kind (store mem, load sys, cache inv etc)
+    //       use it when determining forwarding
     typedef struct {   // (implem)
         InsId owner;
         Mword adr;
@@ -200,9 +201,10 @@ package AbstractSim;
         Dword padr;
         AccessSize size;
         logic barrierF;
+        logic forwarded;
     } Transaction;
 
-    localparam Transaction EMPTY_TRANSACTION = '{-1, 'x, 'x, 'x, 'x, SIZE_NONE, 'x};
+    localparam Transaction EMPTY_TRANSACTION = '{-1, 'x, 'x, 'x, 'x, SIZE_NONE, 'x, 'x};
 
 
 
@@ -441,8 +443,8 @@ package AbstractSim;
     function automatic void updateInds(ref IndexSet inds, input InsId id, input UopName mainUop);
         inds.rename = (inds.rename + 1) % (2*ROB_SIZE);
         if (isBranchUop(mainUop)) inds.bq = (inds.bq + 1) % (2*BC_QUEUE_SIZE);
-        if (isLoadUop(mainUop)) inds.lq = (inds.lq + 1) % (2*LQ_SIZE);
-        if (isStoreUop(mainUop) || TMP_isCrossDomainUop(mainUop)) inds.sq = (inds.sq + 1) % (2*SQ_SIZE);
+        if (usesLQ(mainUop)) inds.lq = (inds.lq + 1) % (2*LQ_SIZE);
+        if (usesSQ(mainUop)) inds.sq = (inds.sq + 1) % (2*SQ_SIZE);
     endfunction
 
 
@@ -467,5 +469,7 @@ package AbstractSim;
             Mword loadAdr;
             Mword memAdr;
         } SovDesc;
+
+    typedef PhysicalName PhysicalNameQ[$];
 
 endpackage
