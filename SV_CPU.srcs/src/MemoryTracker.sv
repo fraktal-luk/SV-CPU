@@ -36,8 +36,7 @@
             end
 
             if (isMemBarrierIns(ins))
-                addBarrier(id, 'x, 'x, 'x, SIZE_NONE, isMemBarrierFwIns(ins));
-
+                addBarrier(id, 'x, 'x, isMemBarrierFwIns(ins));
 
             if (isStoreMemIns(ins)) 
                 addStore(id, effAdr, padr, argVals[2], size);
@@ -55,50 +54,51 @@
                 addCrossDomain(id);
         endfunction
 
+
         function automatic void addLoadAq(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
-            transactions.push_back('{id, adr, val, adr, padr, size, 0, 0});
-            loads.push_back('{id, adr, val, adr, padr, size, 0, 0});
-            stores.push_back('{id, adr, val, adr, padr, size, 1, 0});
+            transactions.push_back('{id, adr, val, padr, size, 0, 0});
+            loads.push_back(       '{id, adr, val, padr, size, 0, 0});
+            stores.push_back(      '{id, adr, val, padr, size, 1, 0});
         endfunction
 
-        function automatic void addBarrier(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size, input logic isFw);
-            transactions.push_back('{id, adr, val, adr, padr, size, isFw, 0});
-            stores.push_back('{id, adr, val, adr, padr, size, isFw, 0});
+        function automatic void addBarrier(input InsId id, input Mword adr, input Dword padr, input logic isFw);
+            transactions.push_back('{id, adr, 'x, padr, SIZE_NONE, isFw, 0});
+            stores.push_back(      '{id, adr, 'x, padr, SIZE_NONE, isFw, 0});
         endfunction
 
         function automatic void addNoAccess(input InsId id, input Mword adr);
-            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0, 0});
-            loads.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0, 0});
+            transactions.push_back('{id, adr, 'x, 'x, SIZE_NONE, 0, 0});
+            loads.push_back(       '{id, adr, 'x, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addInvalidation(input InsId id, input Mword adr);
-            transactions.push_back('{id, adr, 'x, 'x, 'x, SIZE_NONE, 0, 0});
-            stores.push_back('{id, adr, 'x,'x, 'x, SIZE_NONE, 0, 0});
+            transactions.push_back('{id, adr, 'x, 'x, SIZE_NONE, 0, 0});
+            stores.push_back(      '{id, adr, 'x, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addStore(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
-            transactions.push_back('{id, adr, val, adr, padr, size, 0, 1});
-            stores.push_back('{id, adr, val, adr, padr, size, 0, 1});
+            transactions.push_back('{id, adr, val, padr, size, 0, 1});
+            stores.push_back(      '{id, adr, val, padr, size, 0, 1});
         endfunction
 
         function automatic void addLoad(input InsId id, input Mword adr, input Dword padr, input Mword val, input AccessSize size);
-            transactions.push_back('{id, adr, val, adr, padr, size, 0, 0});
-            loads.push_back('{id, adr, val, adr, padr, size, 0, 0});
+            transactions.push_back('{id, adr, val, padr, size, 0, 0});
+            loads.push_back(       '{id, adr, val, padr, size, 0, 0});
         endfunction
 
         function automatic void addStoreSys(input InsId id, input Mword adr, input Mword val);
-            transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
-            stores.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
+            transactions.push_back('{id, 'x, val, 'x, SIZE_NONE, 0, 0});
+            stores.push_back(      '{id, 'x, val, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addLoadSys(input InsId id, input Mword adr, input Mword val);            
-            transactions.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
-            loads.push_back('{id, 'x, val, adr, 'x, SIZE_NONE, 0, 0});
+            transactions.push_back( '{id, 'x, val, 'x, SIZE_NONE, 0, 0});
+            loads.push_back(        '{id, 'x, val, 'x, SIZE_NONE, 0, 0});
         endfunction
 
         function automatic void addCrossDomain(input InsId id);            
-            transactions.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0, 0});
-            stores.push_back('{id, 'x, 'x, 'x, 'x, SIZE_NONE, 0, 0});
+            transactions.push_back( '{id, 'x, 'x, 'x, SIZE_NONE, 0, 0});
+            stores.push_back(       '{id, 'x, 'x, 'x, SIZE_NONE, 0, 0});
         endfunction
 
 
@@ -106,7 +106,7 @@
             assert (transactions[0].owner == id) begin
                 void'(transactions.pop_front());
                 if (stores.size() != 0 && stores[0].owner == id) begin
-                    Transaction store = (stores.pop_front());
+                    Transaction store = stores.pop_front();
                     committedStores.push_back(store);                       
                 end
                 if (loads.size() != 0 && loads[0].owner == id) void'(loads.pop_front());

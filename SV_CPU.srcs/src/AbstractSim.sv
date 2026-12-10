@@ -191,21 +191,19 @@ package AbstractSim;
         CR_HIT
     } CacheReadStatus;
 
-    // TODO: field for kind (store mem, load sys, cache inv etc)
+    // TODO: field for kind? (store mem, load sys, cache inv etc)
     //       use it when determining forwarding
     typedef struct {   // (implem)
         InsId owner;
         Mword adr;
         Mword val;
-        Mword adrAny;
         Dword padr;
         AccessSize size;
         logic barrierF;
         logic forwarded;
     } Transaction;
 
-    localparam Transaction EMPTY_TRANSACTION = '{-1, 'x, 'x, 'x, 'x, SIZE_NONE, 'x, 'x};
-
+    localparam Transaction EMPTY_TRANSACTION = '{-1, 'x, 'x, 'x, SIZE_NONE, 'x, 'x};
 
 
     typedef struct {

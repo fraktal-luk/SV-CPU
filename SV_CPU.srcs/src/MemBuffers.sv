@@ -143,7 +143,6 @@ module StoreQueue
     task automatic advance();
         while (isCommittable(content[startPointer % SIZE].mid)) begin
             InsId thisId = content[startPointer % SIZE].mid;
-
             putMilestoneM(thisId, QUEUE_EXIT);
             checkOnCommit();
             commitEntry(content[startPointer % SIZE]);
@@ -217,6 +216,8 @@ module TmpSubSq();
 
             StoreQueue.responseE1d_N[p] <= EMPTY_UOP_PACKET;
 
+            if (!loadOp.active) continue;
+
             if (TMP_isCrossDomainUop(decUname(loadOp.uid))) begin
                 int index = findIndex(loadOp.uid);
                 if (StoreQueue.content[index].valReady)
@@ -224,7 +225,7 @@ module TmpSubSq();
                 else
                     StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_SQ_MISS, EMPTY_POISON, 'x};
             end
-            else if (loadOp.active && isLoadMemUop(decUname(loadOp.uid)))
+            else if (isLoadMemUop(decUname(loadOp.uid)))
                 StoreQueue.responseE1d_N[p] <= scanStoreQueue(StoreQueue.content, U2M(loadOp.uid), tr, ad);
         end
     endtask

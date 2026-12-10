@@ -342,8 +342,6 @@ module ReorderBuffer
                 res[i].used = 1; // Empty slots within occupied rows
         end
 
-        // TODO: in slot [0] mark predicted adr??? (predicted from prev group)
-
         return res;
     endfunction
 
