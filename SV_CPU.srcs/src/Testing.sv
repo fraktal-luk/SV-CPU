@@ -327,6 +327,28 @@ package Testing;
     endfunction
 
 
+    function automatic void setTestMemories_N(input CodeSecArr testSections, ref PageBasedProgramMemory pmem, ref SparseDataMemory dmem,
+                                            input CodeSecArr handlerSections);
+        foreach (testSections[importer]) begin
+            foreach (testSections[exporter]) begin
+                Dword impStart = sectionStart(testSections[importer].desc);
+                Dword expStart = sectionStart(testSections[exporter].desc);
+
+                if (exporter == importer) continue;
+
+                testSections[importer] = fillImports(testSections[importer], impStart, testSections[exporter], expStart);
+            end
+        end
+
+        pmem.createPage(0);
+        pmem.createPage(PAGE_SIZE);
+
+        allocateSections(testSections, pmem, dmem);
+        allocateSections(handlerSections, pmem, dmem);
+    endfunction
+
+
+
     function automatic void checkOutput(input SparseDataMemory actualMem, input CodeSecArr sections);
         Dword OUTPUT_BASE = 4*PAGE_SIZE;
         CodeSec found[$] = sections.find with (item.desc == "output");

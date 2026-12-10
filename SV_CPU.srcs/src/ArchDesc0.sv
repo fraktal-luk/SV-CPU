@@ -75,6 +75,8 @@ module ArchDesc0();
     task automatic runIntTestEmul(ref Emulator emul, input string name);
         GlobalParams gp = Test_fillGpCached();
 
+        CodeSecArr testSections = processFile({codeDir, name, ".txt"});
+
         $display("Emulation event/int tests");
 
         emulTestName = name;
@@ -248,11 +250,16 @@ module ArchDesc0();
             #CYCLE $display("\n>>>>>> Sim  Dev tests\n");
             trSim.runSuites(testsDevCached);
 
+            // TODO: Make another section with whitebox tests
             core.insMap.assertReissue();
 
             #CYCLE $display("\n>>>>>> Event/int tests\n");
             runIntTestSim("dir_interrupts/events_int");
             runIntTestSim("dir_interrupts/events_int2");
+
+
+            #CYCLE $display("\n>>>>>> Sim  Whitebox tests\n");
+            runWhiteboxTest("dir_Tests_DEV_basic/loop2");
         end
 
         $display("\nAll tests done\n");
@@ -260,6 +267,31 @@ module ArchDesc0();
     endtask
 
     initial simMain();
+
+
+    task automatic runWhiteboxTest(input string name);
+        CodeSecArr testSections = processFile({codeDir, name, ".txt"});
+        WordArray outputWay;
+
+        GlobalParams gp = Test_fillGpCached();
+        gp.initialCregs.memControl = 7;
+
+        #CYCLE announce("whitebox - loop2");
+        core.resetForTest();
+        setTestMemories(name, core.programMem, core.dataMem, handlers);
+        core.globalParams = gp;
+        core.preloadForTest();
+
+        startSim();
+
+        // // The part that differs from regular sim test
+        // #(10*CYCLE); // FUTURE: should be wait for clock instead of delay?
+        // pulseInt0();
+        awaitResult();
+
+        // outputWay = core.dataCache.dataArray.readWholeWay(4);
+        // checkOutputWA(outputWay, testSections);
+    endtask
 
 
     task automatic startSim();
