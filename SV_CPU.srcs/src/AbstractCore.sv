@@ -197,7 +197,7 @@ module AbstractCore
         updateBookkeeping();
         syncCurrentConfigFromRegs();
 
-        if (writeBuffer.csqEmpty || insMap.insBase.retired < oldestCsq()) // Don't remove ops from base if csq still contains something that would be deleted
+        if (writeBuffer.csqEmpty || insMap.retired < oldestCsq()) // Don't remove ops from base if csq still contains something that would be deleted
             insMap.commitCheck(); 
     end
 
@@ -263,7 +263,7 @@ module AbstractCore
             if (ops[i].active !== 1) continue;
 
             // Assigning Mid for this Mop
-            ops[i].mid = insMap.insBase.lastM + 1;
+            ops[i].mid = insMap.lastM + 1;
             renameOp(ops[i].mid, ops[i], i, bi,
                         theFrontend.stageRename0,
                         renameIndsU, renameMarkersU,
@@ -427,7 +427,7 @@ module AbstractCore
         // Main op info
         ii.inds = renameIndsBefore;
         ii.basicData.target = target;
-        ii.firstUop = insMap.insBase.lastU + 1;
+        ii.firstUop = insMap.lastU + 1;
         ii.nUops = -1;
 
         if (isBranchIns(ins)) ii.frontBranch = opSlot.takenBranch;

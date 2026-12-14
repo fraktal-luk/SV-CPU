@@ -259,7 +259,7 @@ module ArchDesc0();
 
 
             #CYCLE $display("\n>>>>>> Sim  Whitebox tests\n");
-            runWhiteboxTest("dir_Tests_DEV_basic/loop2");
+            runWhiteboxTests();
         end
 
         $display("\nAll tests done\n");
@@ -267,6 +267,28 @@ module ArchDesc0();
     endtask
 
     initial simMain();
+
+
+    task automatic runWhiteboxTests();
+        InstructionInfo found[$];
+        InsId foundId[$];
+
+        core.insMap.startSaving();
+        core.insMap.clearSaved();
+        runWhiteboxTest("dir_Tests_DEV_basic/loop2");
+
+            $error("%p, %p", core.insMap.savedRecords.size(), core.insMap.savedRecordsU.size());
+
+            foundId = core.insMap.savedMinfos.find_first_index with (item.basicData.adr == 40);
+            found = core.insMap.savedMinfos.find_first with (item.basicData.adr == 40);
+            $error("%p\n%p", foundId[0], found[0]);
+            
+            core.insMap.savedMinfos.next(foundId[0]);
+            $error("%p\n%p", foundId[0], core.insMap.savedMinfos[foundId[0]]);
+
+
+        core.insMap.clearSaved();
+    endtask
 
 
     task automatic runWhiteboxTest(input string name);

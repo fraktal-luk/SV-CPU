@@ -103,50 +103,50 @@ package Insmap;
 
 
 
-    class InstructionBase;
-        InstructionInfo minfos[InsId];
-        UopInfo uinfos[Unum];
-        InsId mids[$];
-        Unum uids[$];
+    // class InstructionBase;
+    //     InstructionInfo minfos[InsId];
+    //     UopInfo uinfos[Unum];
+    //     InsId mids[$];
+    //     Unum uids[$];
 
-        InsId lastM = -1;
-        Unum lastU = -1;
+    //     InsId lastM = -1;
+    //     Unum lastU = -1;
 
-        InsId retired = -1;
-        InsId retiredPrev = -1;
+    //     InsId retired = -1;
+    //     InsId retiredPrev = -1;
 
-        InsId retiredM = -1;
-        InsId retiredPrevM = -1;
+    //     InsId retiredM = -1;
+    //     InsId retiredPrevM = -1;
 
 
-        function automatic void setRenamedNew(input InsId id, input InstructionInfo argII, input UopInfo argUI[$]);
-            assert (lastU + 1 == argII.firstUop) else $error(" uuuuuuuuuuuuuu!!!!! "); 
+    //     function automatic void setRenamedNew(input InsId id, input InstructionInfo argII, input UopInfo argUI[$]);
+    //         assert (lastU + 1 == argII.firstUop) else $error(" uuuuuuuuuuuuuu!!!!! "); 
 
-            lastM++;
-            mids.push_back(lastM);
-            minfos[id] = argII;
+    //         lastM++;
+    //         mids.push_back(lastM);
+    //         minfos[id] = argII;
 
-            for (int u = 0; u < argII.nUops; u++) begin                    
-                lastU++;
-                uids.push_back(lastU);
-                uinfos[lastU] = argUI.pop_front();
-            end
+    //         for (int u = 0; u < argII.nUops; u++) begin                    
+    //             lastU++;
+    //             uids.push_back(lastU);
+    //             uinfos[lastU] = argUI.pop_front();
+    //         end
 
-        endfunction
+    //     endfunction
 
-        function automatic void retireUpToM(input InsId id);
-            retired = id;
-            retiredM = id;
-        endfunction
+    //     function automatic void retireUpToM(input InsId id);
+    //         retired = id;
+    //         retiredM = id;
+    //     endfunction
 
-    endclass
+    // endclass
 
 
     class InstructionMap;
 
         localparam int RECORD_ARRAY_SIZE = 24;
 
-        InstructionBase insBase = new();        
+        //InstructionBase insBase = new();        
 
         typedef enum {
             ___,
@@ -232,51 +232,94 @@ package Insmap;
 
         typedef MopRecord UopRecord;
         
+
+
+
+
+
+
+        InsId mids[$];
+        Unum uids[$];
+
+        InstructionInfo minfos[InsId];
+        UopInfo uinfos[Unum];
+
         MopRecord records[InsId];
-        UopRecord recordsU[InsId];
+        UopRecord recordsU[Unum];
 
         InsId lastRetired = -1;
 
-        string lastRetiredStr;
-    
-        InsId reissuedId = -1;    
+       // string lastRetiredStr;
 
-        logic saveOnCommit = 0;
 
-                
+        InsId lastM = -1;
+        Unum lastU = -1;
 
-            function automatic void startSaving();
-                saveOnCommit = 1;
-            endfunction
+        InsId retired = -1;
+        InsId retiredPrev = -1;
+
+        InsId retiredM = -1;
+        InsId retiredPrevM = -1;
+
+
+            InstructionInfo savedMinfos[InsId];
+            UopInfo savedUinfos[Unum];
+
+            MopRecord savedRecords[InsId];
+            UopRecord savedRecordsU[Unum];
+
+            InsId reissuedId = -1;
+            logic saveOnCommit = 0;
+
+
+        function automatic void setRenamedNew(input InsId id, input InstructionInfo argII, input UopInfo argUI[$]);
+            assert (lastU + 1 == argII.firstUop) else $error(" uuuuuuuuuuuuuu!!!!! "); 
+
+            lastM++;
+            mids.push_back(lastM);
+            minfos[id] = argII;
+
+            for (int u = 0; u < argII.nUops; u++) begin                    
+                lastU++;
+                uids.push_back(lastU);
+                uinfos[lastU] = argUI.pop_front();
+            end
+
+        endfunction
+
+        function automatic void retireUpToM(input InsId id);
+            retired = id;
+            retiredM = id;
+        endfunction
 
 
 
         // ins info
         function automatic logic hasM(input InsId id);
-            return insBase.minfos.exists(id);
+            return minfos.exists(id);
         endfunction
 
         function automatic InstructionInfo get(input InsId id);
-            assert (insBase.minfos.exists(id)) else $fatal(2, "wrong id %d", id);
-            return insBase.minfos[id];
+            assert (minfos.exists(id)) else $fatal(2, "wrong id %d", id);
+            return minfos[id];
         endfunction
 
 
         function automatic UopInfo getU(input UopId uid);
             Unum uIndex = uid2unum(uid);
-            assert (insBase.uinfos.exists(uIndex)) else $fatal(2, "wrong id %p", uid);
-            return insBase.uinfos[uIndex];
+            assert (uinfos.exists(uIndex)) else $fatal(2, "wrong id %p", uid);
+            return uinfos[uIndex];
         endfunction
 
         // ins info
         //  Used anywhere?
         function automatic int size();
-            return insBase.minfos.size();
+            return minfos.size();
         endfunction
 
 
         function automatic void allocate(input InsId id, input InstructionInfo argII, input UopInfo argUI[$]);
-            insBase.setRenamedNew(id, argII, argUI);
+            setRenamedNew(id, argII, argUI);
 
             records[id] = new();
             for (int u = 0; u < argII.nUops; u++) recordsU[argII.firstUop + u] = new();
@@ -284,42 +327,42 @@ package Insmap;
 
 
         function automatic Unum uid2unum(input UopId uid);
-            InstructionInfo ii = insBase.minfos[U2M(uid)];
+            InstructionInfo ii = minfos[U2M(uid)];
             assert (ii.nUops > 0) else $fatal("Mop %d ha 0 uops!\n%p", U2M(uid), ii);
             return ii.firstUop + uid.s;
         endfunction
 
 
         function automatic void setActualResult(input UopId uid, input Mword res);
-            insBase.uinfos[uid2unum(uid)].resultA = res;
+            uinfos[uid2unum(uid)].resultA = res;
         endfunction
 
         function automatic void setActualArgs(input UopId uid, input Mword args[3]);
             Mword3 argsM = getU(uid).argsE;
-            insBase.uinfos[uid2unum(uid)].argsA = args;
+            uinfos[uid2unum(uid)].argsA = args;
             
             setArgError(uid, (args !== argsM));
         endfunction
 
         function automatic void setArgError(input UopId uid, input logic value);
-            insBase.uinfos[uid2unum(uid)].argError = value;
+            uinfos[uid2unum(uid)].argError = value;
         endfunction
         
         
         function automatic void setException(input InsId id, input ProgramEvent evtType);
-            insBase.minfos[id].exception = 1;
-                insBase.minfos[id].dynamicEvt = 1;
-            insBase.minfos[id].eventType = evtType;
-                insBase.minfos[id].hwEventType = evtType;
+            minfos[id].exception = 1;
+                minfos[id].dynamicEvt = 1;
+            minfos[id].eventType = evtType;
+                minfos[id].hwEventType = evtType;
         endfunction
         
         function automatic void setRefetch(input InsId id);
-            insBase.minfos[id].refetch = 1;
-            insBase.minfos[id].hwEventType = PE_HW_REFETCH;
+            minfos[id].refetch = 1;
+            minfos[id].hwEventType = PE_HW_REFETCH;
         endfunction
 
         function automatic void setBranchDir(input InsId id, input logic dir);
-            insBase.minfos[id].takenBranch = dir;
+            minfos[id].takenBranch = dir;
         endfunction
 
         ////////////
@@ -338,7 +381,7 @@ package Insmap;
         
         // For uops
         function automatic void putMilestone(input UopId uid, input Milestone kind, input int cycle);
-            if (uid != UID_NONE) recordsU[ insBase.minfos[uid.m].firstUop + uid.s ].tags.push_back('{kind, cycle});            
+            if (uid != UID_NONE) recordsU[ minfos[uid.m].firstUop + uid.s ].tags.push_back('{kind, cycle});            
         endfunction
         
         // For committed
@@ -347,46 +390,60 @@ package Insmap;
         endfunction
 
         function automatic void commitCheck();        
-            while (insBase.mids.size() > 0 && insBase.mids[0] <= insBase.retiredPrev) begin
+            while (mids.size() > 0 && mids[0] <= retiredPrev) begin
                 // FUTURE: remove mids and uids as queues because range [first, last] is enough?
-                InsId removedId = insBase.mids.pop_front();
+                InsId removedId = mids.pop_front();
             
-                Unum firstUop = insBase.minfos[removedId].firstUop;
-                int nU = insBase.minfos[removedId].nUops;
+                Unum firstUop = minfos[removedId].firstUop;
+                int nU = minfos[removedId].nUops;
             
                 void'(checkOk(removedId, firstUop, nU));
                 
                     saveMop(removedId);
 
                 records.delete(removedId);
-                insBase.minfos.delete(removedId);
+                minfos.delete(removedId);
 
                 for (int u = 0; u < nU; u++) begin
                         saveUop(firstUop + u);
 
                     recordsU.delete(firstUop + u);
-                    insBase.uinfos.delete(firstUop + u);
+                    uinfos.delete(firstUop + u);
                     
-                    assert (insBase.uids[0] == firstUop + u) else $error("not match");
-                    void'(insBase.uids.pop_front());
+                    assert (uids[0] == firstUop + u) else $error("not match");
+                    void'(uids.pop_front());
                 end
             end
 
-            insBase.retiredPrev = insBase.retired;
-            insBase.retiredPrevM = insBase.retiredM;
+            retiredPrev = retired;
+            retiredPrevM = retiredM;
         endfunction 
 
 
-            function automatic void clearSaved();
+            function automatic void startSaving();
+                saveOnCommit = 1;
+            endfunction
 
+            function automatic void clearSaved();
+                savedMinfos.delete();
+                savedUinfos.delete();
+
+                savedRecords.delete();
+                savedRecordsU.delete();
             endfunction
 
             function automatic void saveMop(input InsId id);
+                if (!saveOnCommit) return;
 
+                savedMinfos[id] = minfos[id];
+                savedRecords[id] = records[id]; 
             endfunction
 
             function automatic void saveUop(input Unum unum);
+                if (!saveOnCommit) return;
 
+                savedUinfos[unum] = uinfos[unum];
+                savedRecordsU[unum] = recordsU[unum];
             endfunction 
 
 
@@ -394,7 +451,7 @@ package Insmap;
         function automatic void setRetired(input InsId id);
             assert (id != -1) else $fatal(2, "retired -1");
             lastRetired = id;
-            insBase.retireUpToM(id);
+            retireUpToM(id);
         endfunction
 
 
