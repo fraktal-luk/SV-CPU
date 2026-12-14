@@ -276,7 +276,7 @@ module ArchDesc0();
         GlobalParams gp = Test_fillGpCached();
         gp.initialCregs.memControl = 7;
 
-        #CYCLE announce("whitebox - loop2");
+        #CYCLE announce({"whitebox - ", name});
         core.resetForTest();
         setTestMemories_N(testSections, core.programMem, core.dataMem, handlers);
         core.globalParams = gp;

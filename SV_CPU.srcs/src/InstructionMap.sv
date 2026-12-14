@@ -241,6 +241,15 @@ package Insmap;
     
         InsId reissuedId = -1;    
 
+        logic saveOnCommit = 0;
+
+                
+
+            function automatic void startSaving();
+                saveOnCommit = 1;
+            endfunction
+
+
 
         // ins info
         function automatic logic hasM(input InsId id);
@@ -347,10 +356,14 @@ package Insmap;
             
                 void'(checkOk(removedId, firstUop, nU));
                 
+                    saveMop(removedId);
+
                 records.delete(removedId);
                 insBase.minfos.delete(removedId);
 
                 for (int u = 0; u < nU; u++) begin
+                        saveUop(firstUop + u);
+
                     recordsU.delete(firstUop + u);
                     insBase.uinfos.delete(firstUop + u);
                     
@@ -362,6 +375,19 @@ package Insmap;
             insBase.retiredPrev = insBase.retired;
             insBase.retiredPrevM = insBase.retiredM;
         endfunction 
+
+
+            function automatic void clearSaved();
+
+            endfunction
+
+            function automatic void saveMop(input InsId id);
+
+            endfunction
+
+            function automatic void saveUop(input Unum unum);
+
+            endfunction 
 
 
         // all
