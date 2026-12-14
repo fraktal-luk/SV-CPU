@@ -83,7 +83,7 @@ module ArchDesc0();
 
         resetAll(emul);
 
-        setTestMemories(name, emul.progMem, emul.dataMem, handlers);
+        setTestMemories_N(testSections, emul.progMem, emul.dataMem, handlers);
 
         emul.initCore(gp.initialCregs, gp.insPageMap, gp.dataPageMap);
 
@@ -116,7 +116,7 @@ module ArchDesc0();
         resetAll(emul);
         emul.progMem = new();
         emul.dataMem = new();
-        setTestMemories({prefix, name}, emul.progMem, emul.dataMem, handlers);
+        setTestMemories_N(testSections, emul.progMem, emul.dataMem, handlers);
 
         emul.initCore(gp.initialCregs, gp.insPageMap, gp.dataPageMap);
         emul.resetSignal();
@@ -165,7 +165,7 @@ module ArchDesc0();
 
         #CYCLE announce(name);
         core.resetForTest();
-        setTestMemories({prefix, name}, core.programMem, core.dataMem, handlers);
+        setTestMemories_N(testSections, core.programMem, core.dataMem, handlers);
         core.globalParams = gp;
         core.preloadForTest();
 
@@ -192,7 +192,7 @@ module ArchDesc0();
 
         #CYCLE announce(name);
         core.resetForTest();
-        setTestMemories(name, core.programMem, core.dataMem, handlers);
+        setTestMemories_N(testSections, core.programMem, core.dataMem, handlers);
         core.globalParams = gp;
         core.preloadForTest();
 
@@ -278,7 +278,7 @@ module ArchDesc0();
 
         #CYCLE announce("whitebox - loop2");
         core.resetForTest();
-        setTestMemories(name, core.programMem, core.dataMem, handlers);
+        setTestMemories_N(testSections, core.programMem, core.dataMem, handlers);
         core.globalParams = gp;
         core.preloadForTest();
 

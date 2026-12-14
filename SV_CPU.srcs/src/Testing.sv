@@ -304,27 +304,27 @@ package Testing;
     endfunction
 
 
-    function automatic void setTestMemories(input string name, ref PageBasedProgramMemory pmem, ref SparseDataMemory dmem,
-                                            input CodeSecArr handlerSections);
-        CodeSecArr testSections = processFile({codeDir, name, ".txt"});
+        function automatic void setTestMemories(input string name, ref PageBasedProgramMemory pmem, ref SparseDataMemory dmem,
+                                                input CodeSecArr handlerSections);
+            CodeSecArr testSections = processFile({codeDir, name, ".txt"});
 
-        foreach (testSections[importer]) begin
-            foreach (testSections[exporter]) begin
-                Dword impStart = sectionStart(testSections[importer].desc);
-                Dword expStart = sectionStart(testSections[exporter].desc);
+            foreach (testSections[importer]) begin
+                foreach (testSections[exporter]) begin
+                    Dword impStart = sectionStart(testSections[importer].desc);
+                    Dword expStart = sectionStart(testSections[exporter].desc);
 
-                if (exporter == importer) continue;
+                    if (exporter == importer) continue;
 
-                testSections[importer] = fillImports(testSections[importer], impStart, testSections[exporter], expStart);
+                    testSections[importer] = fillImports(testSections[importer], impStart, testSections[exporter], expStart);
+                end
             end
-        end
 
-        pmem.createPage(0);
-        pmem.createPage(PAGE_SIZE);
+            pmem.createPage(0);
+            pmem.createPage(PAGE_SIZE);
 
-        allocateSections(testSections, pmem, dmem);
-        allocateSections(handlerSections, pmem, dmem);
-    endfunction
+            allocateSections(testSections, pmem, dmem);
+            allocateSections(handlerSections, pmem, dmem);
+        endfunction
 
 
     function automatic void setTestMemories_N(input CodeSecArr testSections, ref PageBasedProgramMemory pmem, ref SparseDataMemory dmem,
