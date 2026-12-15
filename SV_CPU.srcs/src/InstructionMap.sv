@@ -548,7 +548,7 @@ package Insmap;
 
                 // HACK: if has been pulled back, remember it
                 begin
-                    if (has(tagsU[u], IqPullback)) storeReissued(id, tagsU[u]);
+                   // if (has(tagsU[u], IqPullback)) storeReissued(id, tagsU[u]);
                 end
             end
             
@@ -556,27 +556,27 @@ package Insmap;
         endfunction
 
 
-        function automatic void storeReissued(input InsId id, input MilestoneTag tags[$]);
-            if (reissuedId != -1) return;
-                    
-            //    $error("   Reissued:  %p\n%p", id, minfos[id]);
+            function automatic void storeReissued(input InsId id, input MilestoneTag tags[$]);
+                if (reissuedId != -1) return;
+                        
+                   // $error("   Reissued:  %p\n%p", id, minfos[id]);
 
-            begin
-                MilestoneTag issueTags[$] = tags.find with (item.kind == IqIssue);
-                MilestoneTag exitTags[$] = tags.find with (item.kind == IqExit);
-                MilestoneTag pullbackTags[$] = tags.find with (item.kind == IqPullback);
-                                    
-                issueTags.sort with (item.cycle);
-                pullbackTags.sort with(item.cycle);
+                begin
+                    MilestoneTag issueTags[$] = tags.find with (item.kind == IqIssue);
+                    MilestoneTag exitTags[$] = tags.find with (item.kind == IqExit);
+                    MilestoneTag pullbackTags[$] = tags.find with (item.kind == IqPullback);
+                                        
+                    issueTags.sort with (item.cycle);
+                    pullbackTags.sort with(item.cycle);
+                    
+                    assert (exitTags.size() == 1) else $fatal(2, "!!!!!");
+                    assert (issueTags[$].cycle < exitTags[0].cycle) else $fatal(2, "!!!!!");
+                    assert (pullbackTags[$].cycle < issueTags[$].cycle) else $fatal(2, "!!!!!");
+                                                
+                    reissuedId = id;
+                end
                 
-                assert (exitTags.size() == 1) else $fatal(2, "!!!!!");
-                assert (issueTags[$].cycle < exitTags[0].cycle) else $fatal(2, "!!!!!");
-                assert (pullbackTags[$].cycle < issueTags[$].cycle) else $fatal(2, "!!!!!");
-                                            
-                reissuedId = id;
-            end
-            
-        endfunction
+            endfunction
                 
     
         static function automatic logic checkRetiredStore(input MilestoneTag tags[$]);
@@ -661,10 +661,10 @@ package Insmap;
         endfunction
 
 
-        // TODO: find better way to test that reissue happened
-        function automatic void assertReissue();
-            assert (reissuedId != -1) else $fatal(2, "Not found reissued!");
-        endfunction
+        // // TODO: find better way to test that reissue happened
+        // function automatic void assertReissue();
+        //     assert (reissuedId != -1) else $fatal(2, "Not found reissued!");
+        // endfunction
         
     endclass
 

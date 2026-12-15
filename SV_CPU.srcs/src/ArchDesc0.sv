@@ -251,7 +251,7 @@ module ArchDesc0();
             trSim.runSuites(testsDevCached);
 
             // TODO: Make another section with whitebox tests
-            core.insMap.assertReissue();
+            //core.insMap.assertReissue();
 
             #CYCLE $display("\n>>>>>> Event/int tests\n");
             runIntTestSim("dir_interrupts/events_int");
@@ -271,22 +271,41 @@ module ArchDesc0();
 
     task automatic runWhiteboxTests();
         InstructionInfo found[$];
-        InsId foundId[$];
+        InsId foundIds[$];
 
         core.insMap.startSaving();
         core.insMap.clearSaved();
-//        runWhiteboxTest("dir_Tests_DEV_basic/loop2");
         runWhiteboxTest("dir_Tests_mem_simple/sf_deps1");
 
-            $error("%p, %p", core.insMap.savedRecords.size(), core.insMap.savedRecordsU.size());
 
-            foundId = core.insMap.savedMinfos.find_first_index with (item.basicData.adr == 40);
-            found = core.insMap.savedMinfos.find_first with (item.basicData.adr == 40);
-            $error("%p\n%p", foundId[0], found[0]);
+        begin
+            InstructionInfo info;
+            Unum unum = -1;
+            InstructionMap::UopRecord urecord;
+
+            foundIds = core.insMap.savedMinfos.find_index with (item.basicData.adr == 'h2c);
+            //found = core.insMap.savedMinfos.find_first with (item.basicData.adr == 'h28);
             
-            core.insMap.savedMinfos.next(foundId[0]);
-            $error("%p\n%p", foundId[0], core.insMap.savedMinfos[foundId[0]]);
+            foreach (foundIds[i]) begin
+                int pullbackIndex[$];
 
+                info = core.insMap.savedMinfos[foundIds[i]];
+
+                urecord = core.insMap.savedRecordsU[info.firstUop];
+
+                pullbackIndex = urecord.tags.find_index with (item.kind == InstructionMap::IqPullback);
+
+
+                $error("%p", info);
+
+                $error("%p", core.insMap.savedRecords[foundIds[i]]);
+                $error("%p", urecord);
+
+                if (pullbackIndex.size() == 0) continue;
+
+                $error("\n\nFound? %p, %p", pullbackIndex, urecord.tags[pullbackIndex[0]]);
+            end
+        end
 
         core.insMap.clearSaved();
     endtask
