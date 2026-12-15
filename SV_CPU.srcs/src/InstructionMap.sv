@@ -397,14 +397,18 @@ package Insmap;
                 Unum firstUop = minfos[removedId].firstUop;
                 int nU = minfos[removedId].nUops;
             
+                logic isFinished = has(records[removedId].tags, Retire);
+
                 void'(checkOk(removedId, firstUop, nU));
                 
+                if (isFinished)
                     saveMop(removedId);
 
                 records.delete(removedId);
                 minfos.delete(removedId);
 
                 for (int u = 0; u < nU; u++) begin
+                    if (isFinished)
                         saveUop(firstUop + u);
 
                     recordsU.delete(firstUop + u);
@@ -665,7 +669,7 @@ package Insmap;
         // function automatic void assertReissue();
         //     assert (reissuedId != -1) else $fatal(2, "Not found reissued!");
         // endfunction
-        
+
     endclass
 
 
