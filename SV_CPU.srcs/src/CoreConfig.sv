@@ -62,4 +62,8 @@ package CoreConfig;
     localparam int UFQ_SLACK = MAX_STAGE_UNCACHED + 3;
     localparam int UFQ_SIZE = UFQ_SLACK + 20;
 
+
+    // FP mem pipeline longer by 1c than Int mem
+    localparam logic FP_LOAD_DELAY_1C = 0;
+
 endpackage

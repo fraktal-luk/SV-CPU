@@ -51,7 +51,6 @@ package Insmap;
     
     typedef UopInfo UopInfoQ[$];
 
-    //localparam UopInfo DEFAULT_UOP_INFO = '{id: '{-1, -1}, vDest: -1,  physDest: -1, deps: DEFAULT_INS_DEPS,  barrier: -1, argsE: '{default}};
 
     typedef struct {
         InsId id;            
@@ -67,15 +66,14 @@ package Insmap;
         logic frontBranch;
         logic takenBranch;
 
-            logic emulException;
-
+        logic emulException;
         logic exception;
-            logic dynamicEvt; // event detected in Exec
-            logic staticEvt; // event known at decode
-            logic silentEvt; // HW control, not calling any handler
+        logic dynamicEvt; // event detected in Exec
+        logic staticEvt; // event known at decode
+        logic silentEvt; // HW control, not calling any handler
         logic refetch;
-            ProgramEvent hwEventType;
-
+        
+        ProgramEvent hwEventType;
         ProgramEvent eventType;
     } InstructionInfo;
 
@@ -83,16 +81,16 @@ package Insmap;
     function automatic InstructionInfo initInsInfo(input InsId id, input Mword adr, input Word bits, input AbstractInstruction ins, input logic isFirst);
         InstructionInfo res;
         res.id = id;
-            res.mainUop = decodeUop(ins);
+        res.mainUop = decodeUop(ins);
         res.basicData = '{adr: adr, bits: bits, target: 'x, dec: ins};
         res.firstInGroup = isFirst;
         res.frontBranch = 'x;
         res.takenBranch = 'x;
         res.emulException = 0;
         res.exception = 0;
-            res.staticEvt = 0;
-            res.dynamicEvt = 0;
-            res.silentEvt = 0;
+        res.staticEvt = 0;
+        res.dynamicEvt = 0;
+        res.silentEvt = 0;
         res.refetch = 0;
 
         res.hwEventType = PE_NONE;
@@ -102,51 +100,9 @@ package Insmap;
     endfunction
 
 
-
-    // class InstructionBase;
-    //     InstructionInfo minfos[InsId];
-    //     UopInfo uinfos[Unum];
-    //     InsId mids[$];
-    //     Unum uids[$];
-
-    //     InsId lastM = -1;
-    //     Unum lastU = -1;
-
-    //     InsId retired = -1;
-    //     InsId retiredPrev = -1;
-
-    //     InsId retiredM = -1;
-    //     InsId retiredPrevM = -1;
-
-
-    //     function automatic void setRenamedNew(input InsId id, input InstructionInfo argII, input UopInfo argUI[$]);
-    //         assert (lastU + 1 == argII.firstUop) else $error(" uuuuuuuuuuuuuu!!!!! "); 
-
-    //         lastM++;
-    //         mids.push_back(lastM);
-    //         minfos[id] = argII;
-
-    //         for (int u = 0; u < argII.nUops; u++) begin                    
-    //             lastU++;
-    //             uids.push_back(lastU);
-    //             uinfos[lastU] = argUI.pop_front();
-    //         end
-
-    //     endfunction
-
-    //     function automatic void retireUpToM(input InsId id);
-    //         retired = id;
-    //         retiredM = id;
-    //     endfunction
-
-    // endclass
-
-
     class InstructionMap;
 
         localparam int RECORD_ARRAY_SIZE = 24;
-
-        //InstructionBase insBase = new();        
 
         typedef enum {
             ___,
@@ -234,10 +190,6 @@ package Insmap;
         
 
 
-
-
-
-
         InsId mids[$];
         Unum uids[$];
 
@@ -249,9 +201,6 @@ package Insmap;
 
         InsId lastRetired = -1;
 
-       // string lastRetiredStr;
-
-
         InsId lastM = -1;
         Unum lastU = -1;
 
@@ -262,14 +211,14 @@ package Insmap;
         InsId retiredPrevM = -1;
 
 
-            InstructionInfo savedMinfos[InsId];
-            UopInfo savedUinfos[Unum];
+        InstructionInfo savedMinfos[InsId];
+        UopInfo savedUinfos[Unum];
 
-            MopRecord savedRecords[InsId];
-            UopRecord savedRecordsU[Unum];
+        MopRecord savedRecords[InsId];
+        UopRecord savedRecordsU[Unum];
 
-            InsId reissuedId = -1;
-            logic saveOnCommit = 0;
+        InsId reissuedId = -1;
+        logic saveOnCommit = 0;
 
 
         function automatic void setRenamedNew(input InsId id, input InstructionInfo argII, input UopInfo argUI[$]);
@@ -291,7 +240,6 @@ package Insmap;
             retired = id;
             retiredM = id;
         endfunction
-
 
 
         // ins info
@@ -351,9 +299,9 @@ package Insmap;
         
         function automatic void setException(input InsId id, input ProgramEvent evtType);
             minfos[id].exception = 1;
-                minfos[id].dynamicEvt = 1;
+            minfos[id].dynamicEvt = 1;
             minfos[id].eventType = evtType;
-                minfos[id].hwEventType = evtType;
+            minfos[id].hwEventType = evtType;
         endfunction
         
         function automatic void setRefetch(input InsId id);
@@ -424,31 +372,31 @@ package Insmap;
         endfunction 
 
 
-            function automatic void startSaving();
-                saveOnCommit = 1;
-            endfunction
+        function automatic void startSaving();
+            saveOnCommit = 1;
+        endfunction
 
-            function automatic void clearSaved();
-                savedMinfos.delete();
-                savedUinfos.delete();
+        function automatic void clearSaved();
+            savedMinfos.delete();
+            savedUinfos.delete();
 
-                savedRecords.delete();
-                savedRecordsU.delete();
-            endfunction
+            savedRecords.delete();
+            savedRecordsU.delete();
+        endfunction
 
-            function automatic void saveMop(input InsId id);
-                if (!saveOnCommit) return;
+        function automatic void saveMop(input InsId id);
+            if (!saveOnCommit) return;
 
-                savedMinfos[id] = minfos[id];
-                savedRecords[id] = records[id]; 
-            endfunction
+            savedMinfos[id] = minfos[id];
+            savedRecords[id] = records[id]; 
+        endfunction
 
-            function automatic void saveUop(input Unum unum);
-                if (!saveOnCommit) return;
+        function automatic void saveUop(input Unum unum);
+            if (!saveOnCommit) return;
 
-                savedUinfos[unum] = uinfos[unum];
-                savedRecordsU[unum] = recordsU[unum];
-            endfunction 
+            savedUinfos[unum] = uinfos[unum];
+            savedRecordsU[unum] = recordsU[unum];
+        endfunction 
 
 
         // all
@@ -549,39 +497,11 @@ package Insmap;
             
             foreach (tagsU[u]) begin
                 assert (checkRetiredIq(tagsU[u])) else $error("wrong iq");
-
-                // HACK: if has been pulled back, remember it
-                begin
-                   // if (has(tagsU[u], IqPullback)) storeReissued(id, tagsU[u]);
-                end
             end
             
             return 1;
         endfunction
 
-
-            function automatic void storeReissued(input InsId id, input MilestoneTag tags[$]);
-                if (reissuedId != -1) return;
-                        
-                   // $error("   Reissued:  %p\n%p", id, minfos[id]);
-
-                begin
-                    MilestoneTag issueTags[$] = tags.find with (item.kind == IqIssue);
-                    MilestoneTag exitTags[$] = tags.find with (item.kind == IqExit);
-                    MilestoneTag pullbackTags[$] = tags.find with (item.kind == IqPullback);
-                                        
-                    issueTags.sort with (item.cycle);
-                    pullbackTags.sort with(item.cycle);
-                    
-                    assert (exitTags.size() == 1) else $fatal(2, "!!!!!");
-                    assert (issueTags[$].cycle < exitTags[0].cycle) else $fatal(2, "!!!!!");
-                    assert (pullbackTags[$].cycle < issueTags[$].cycle) else $fatal(2, "!!!!!");
-                                                
-                    reissuedId = id;
-                end
-                
-            endfunction
-                
     
         static function automatic logic checkRetiredStore(input MilestoneTag tags[$]);
             assert (has(tags, SqEnter)) else return 0;
@@ -663,12 +583,6 @@ package Insmap;
             else if (eclass == EC_KilledOOO) return checkKilledOOO(id, tags, tagsU_N);
             else return checkRetired(id, tags, tagsU_N);
         endfunction
-
-
-        // // TODO: find better way to test that reissue happened
-        // function automatic void assertReissue();
-        //     assert (reissuedId != -1) else $fatal(2, "Not found reissued!");
-        // endfunction
 
     endclass
 

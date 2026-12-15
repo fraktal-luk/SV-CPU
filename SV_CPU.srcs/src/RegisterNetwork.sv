@@ -179,9 +179,7 @@ module RegisterNetwork();
                               1: theExecBlock.mem1.imageM1_E,
                               2: theExecBlock.mem2.imageM1_E, default: EMPTY_IMAGE};
 
-    assign memImagesVec = memImages; //  TODO: separate, 1c longer load pipe on FP side: memImagesVec_M1
-
-
+    assign memImagesVec = FP_LOAD_DELAY_1C ? memImagesVec_M1 : memImages;
 
     always_comb intImagesTr = trsInt(intImages);
     always_comb memImagesTr = trsMem(memImages);
@@ -196,7 +194,6 @@ module RegisterNetwork();
     assign allByStageVec.ints = intImagesTr;
     assign allByStageVec.mems = memImagesVecTr;
     assign allByStageVec.vecs = floatImagesTr;
-
 
 
 

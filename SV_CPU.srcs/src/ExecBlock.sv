@@ -173,7 +173,7 @@ module ExecBlock(ref InstructionMap insMap,
         AbstractCore.clk,
         branchEventInfo,
         lateEventInfo,
-        rn.memImagesTr[-3], // TODO: this must include FP/vector too
+        rn.memImagesTr[-3], // CAREFUL: FP load subpipe may be delayed w.r.t this 
         rn.memImagesTr[0],
         issuedReplayQueue
     );

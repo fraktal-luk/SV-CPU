@@ -110,8 +110,7 @@ module ArchDesc0();
         string prefix = {"dir_", suiteName, "/"};
         CodeSecArr testSections = processFile({codeDir, prefix, name, ".txt"});
 
-        //emulTestName = name;
-            announceEmul(name);
+        announceEmul(name);
 
         resetAll(emul);
         emul.progMem = new();
@@ -242,7 +241,6 @@ module ArchDesc0();
             #CYCLE $display("\n>>>>>> Sim  Dev tests unc\n");
             trSim.runSuites(devTestsUnc);
 
-
             trSim.gp = Test_fillGpCached();
             trSim.gp.initialCregs.memControl = 7; // enable all
             trSim.gp.initialCregs.fpStatus = 'h8000; // enable FP 
@@ -250,13 +248,9 @@ module ArchDesc0();
             #CYCLE $display("\n>>>>>> Sim  Dev tests\n");
             trSim.runSuites(testsDevCached);
 
-            // TODO: Make another section with whitebox tests
-            //core.insMap.assertReissue();
-
             #CYCLE $display("\n>>>>>> Event/int tests\n");
             runIntTestSim("dir_interrupts/events_int");
             runIntTestSim("dir_interrupts/events_int2");
-
 
             #CYCLE $display("\n>>>>>> Sim  Whitebox tests\n");
             runWhiteboxTests();
@@ -327,17 +321,12 @@ module ArchDesc0();
 
                 firstU = info.firstUop;
 
-                    uinfo = core.insMap.savedUinfos[info.firstUop];
+                uinfo = core.insMap.savedUinfos[info.firstUop];
                 urecord = core.insMap.savedRecordsU[info.firstUop];
-
-                   // $error("%p", urecord);
 
                 producerU = core.insMap.savedMinfos[U2M(uinfo.deps.producers[0])].firstUop;
 
                 producerUrecord = core.insMap.savedRecordsU[producerU];
-
-
-                   // $error("%p", producerUrecord);
 
                 issueIndexC = urecord.tags.find_first_index with (item.kind == InstructionMap::IqIssue);
                 issueIndexP = producerUrecord.tags.find_first_index with (item.kind == InstructionMap::IqIssue);
