@@ -283,7 +283,7 @@ module ArchDesc0();
             foreach (foundIds[i]) begin
                 int pullbackIndex[$];
 
-                // TODO: assert that everything is retired?
+                // TODO: assert that everything is retired? (in all tests of this type)
 
                 info = core.insMap.savedMinfos[foundIds[i]];
                 urecord = core.insMap.savedRecordsU[info.firstUop];
@@ -314,8 +314,6 @@ module ArchDesc0();
                 int issueIndexP[$], issueIndexC[$];
                 
                 Unum firstU, producerU;
-
-                // TODO: assert that everything is retired?
 
                 info = core.insMap.savedMinfos[foundIds[i]];
 

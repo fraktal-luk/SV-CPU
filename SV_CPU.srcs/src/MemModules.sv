@@ -60,9 +60,16 @@ module DataCacheArray#(parameter int N_WAYS, parameter int WIDTH = N_MEM_PORTS)
     endgenerate
 
 
+    // TODO:
+    function automatic int findWayToFill(input Dword adr);
+        return 1;
+    endfunction
+
+
     // Filling
     function automatic void allocInDynamicRange(input Dword adr);
-        tryFillWay(ways[1], adr, AbstractCore.dataMem); // TODO: temporary filling always way 1
+        int wayToFill = findWayToFill(adr);
+        tryFillWay(ways[wayToFill], adr, AbstractCore.dataMem);
     endfunction
     
     // Write
@@ -157,10 +164,17 @@ module InstructionCacheArray
         foreach (AbstractCore.globalParams.preloadedInsWays[i]) copyToWay_I(AbstractCore.globalParams.preloadedInsWays[i]);
     endfunction
 
+
+
+    // TODO:
+    function automatic int findWayToFill(input Dword adr);
+        return 3;
+    endfunction
+
     // Filling
     function automatic void allocInDynamicRange(input Dword adr);
-        // TODO: way 3 for all fills - temporary
-        tryFillWay_I(ways[3], adr, AbstractCore.programMem.getPage(getPageBaseD(adr)));
+        int wayToFill = findWayToFill(adr);
+        tryFillWay_I(ways[wayToFill], adr, AbstractCore.programMem.getPage(getPageBaseD(adr)));
     endfunction
 
     function automatic void copyToWay_I(Dword pageAdr);
