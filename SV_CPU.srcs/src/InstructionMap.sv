@@ -558,7 +558,9 @@ package Insmap;
 
         function automatic void storeReissued(input InsId id, input MilestoneTag tags[$]);
             if (reissuedId != -1) return;
-            
+                    
+            //    $error("   Reissued:  %p\n%p", id, minfos[id]);
+
             begin
                 MilestoneTag issueTags[$] = tags.find with (item.kind == IqIssue);
                 MilestoneTag exitTags[$] = tags.find with (item.kind == IqExit);

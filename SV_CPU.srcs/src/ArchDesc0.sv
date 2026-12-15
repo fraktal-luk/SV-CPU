@@ -275,7 +275,8 @@ module ArchDesc0();
 
         core.insMap.startSaving();
         core.insMap.clearSaved();
-        runWhiteboxTest("dir_Tests_DEV_basic/loop2");
+//        runWhiteboxTest("dir_Tests_DEV_basic/loop2");
+        runWhiteboxTest("dir_Tests_mem_simple/sf_deps1");
 
             $error("%p, %p", core.insMap.savedRecords.size(), core.insMap.savedRecordsU.size());
 
