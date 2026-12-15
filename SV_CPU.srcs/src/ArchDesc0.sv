@@ -262,7 +262,8 @@ module ArchDesc0();
             runWhiteboxTests();
         end
 
-        $display("\nAll tests done\n");
+        $display(
+            "\n----------------------------------------------\n       ALL TESTS DONE\n----------------------------------------------\n");
         $stop(2);
     endtask
 
@@ -270,40 +271,80 @@ module ArchDesc0();
 
 
     task automatic runWhiteboxTests();
-        InstructionInfo found[$];
         InsId foundIds[$];
 
         core.insMap.startSaving();
+
         core.insMap.clearSaved();
         runWhiteboxTest("dir_Tests_mem_simple/sf_deps1");
 
-
+        // Verify that specific op was pulled back
         begin
             InstructionInfo info;
             Unum unum = -1;
             InstructionMap::UopRecord urecord;
 
             foundIds = core.insMap.savedMinfos.find_index with (item.basicData.adr == 'h2c);
-            //found = core.insMap.savedMinfos.find_first with (item.basicData.adr == 'h28);
             
             foreach (foundIds[i]) begin
                 int pullbackIndex[$];
 
+                // TODO: assert that everything is retired?
+
                 info = core.insMap.savedMinfos[foundIds[i]];
-
                 urecord = core.insMap.savedRecordsU[info.firstUop];
-
                 pullbackIndex = urecord.tags.find_index with (item.kind == InstructionMap::IqPullback);
 
+                assert (pullbackIndex.size() > 0) else $error("MOP %p not found pullback", info.id);
+            end
+        end
 
-                $error("%p", info);
+        core.insMap.clearSaved();
+        //////////////////////////////////////////
 
-                $error("%p", core.insMap.savedRecords[foundIds[i]]);
-                $error("%p", urecord);
 
-                if (pullbackIndex.size() == 0) continue;
 
-                $error("\n\nFound? %p, %p", pullbackIndex, urecord.tags[pullbackIndex[0]]);
+        core.insMap.clearSaved();
+        runWhiteboxTest("dir_Tests_DEV_basic/loop2");
+
+        // Verify that specific op was pulled back
+        begin
+            InstructionInfo info;
+            UopInfo uinfo;
+            Unum unum = -1;
+            InstructionMap::UopRecord urecord, producerUrecord;
+
+            foundIds = core.insMap.savedMinfos.find_index with (item.basicData.adr == 'h1c);
+            
+            foreach (foundIds[i]) begin
+                int issueIndexP[$], issueIndexC[$];
+                
+                Unum firstU, producerU;
+
+                // TODO: assert that everything is retired?
+
+                info = core.insMap.savedMinfos[foundIds[i]];
+
+                firstU = info.firstUop;
+
+                    uinfo = core.insMap.savedUinfos[info.firstUop];
+                urecord = core.insMap.savedRecordsU[info.firstUop];
+
+                   // $error("%p", urecord);
+
+                producerU = core.insMap.savedMinfos[U2M(uinfo.deps.producers[0])].firstUop;
+
+                producerUrecord = core.insMap.savedRecordsU[producerU];
+
+
+                   // $error("%p", producerUrecord);
+
+                issueIndexC = urecord.tags.find_first_index with (item.kind == InstructionMap::IqIssue);
+                issueIndexP = producerUrecord.tags.find_first_index with (item.kind == InstructionMap::IqIssue);
+
+                assert (urecord.tags[issueIndexC[0]].cycle == producerUrecord.tags[issueIndexP[0]].cycle + 1) else $error("Wrog cycles!");
+
+                break;
             end
         end
 
