@@ -518,7 +518,8 @@ module TmpSubLq();
 
     function automatic UopPacket scanLoadQueue(ref LqEntry entries[LQ_SIZE], input InsId id, input Dword padr, input AccessSize trSize);
         // We search for all matching entries
-        int found[$] = entries.find_index with (item.mid > id && item.translation.present && item.valReady
+        int found[$] = entries.find_index with ((item.mid > id) && item.translation.present && item.valReady
+                                                    && item.forwarded
                                                     && memOverlap(item.translation.padr, item.accessDesc.info.size, padr, trSize));
 
         if (found.size() == 0) return EMPTY_UOP_PACKET;
@@ -566,7 +567,7 @@ module TmpSubLq();
             waitCond: 0,
             suppress: 0,
 
-                forwarded: 0,
+                forwarded: isLoadMemUop(decMainUop(mid)), // Only these ones are compared for conflicts
 
             invalidate: 0,
 

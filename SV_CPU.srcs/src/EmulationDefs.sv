@@ -124,22 +124,22 @@ package EmulationDefs;
 
     function automatic logic isMemIns(input AbstractInstruction ins);
         return ins.def.o inside {
-                O_intLoadW, O_intStoreW, 
-                O_intLoadD, O_intStoreD,
-                O_floatLoadW, O_floatStoreW,
-                O_floatLoadD, O_floatStoreD,
-                O_intLoadB,  O_intStoreB,
-                O_intLoadAqW, O_intStoreRelW,
+            O_intLoadW, O_intStoreW, 
+            O_intLoadD, O_intStoreD,
+            O_floatLoadW, O_floatStoreW,
+            O_floatLoadD, O_floatStoreD,
+            O_intLoadB,  O_intStoreB,
+            O_intLoadAqW, O_intStoreRelW,
 
-                O_mbLoadB, O_mbLoadF, O_mbLoadBF, O_mbStoreB, O_mbStoreF, O_mbStoreBF,
+            O_mbLoadB, O_mbLoadF, O_mbLoadBF, O_mbStoreB, O_mbStoreF, O_mbStoreBF,
 
-                O_adrTranslate,
-                O_prefData, O_prefIns,
+            O_adrTranslate,
+            O_prefData, O_prefIns,
 
-                O_invData, O_invDataAll, O_invInstruction, O_invInstructionAll,
-                O_invTlbAsid, O_invTlbVadr, O_invTlbAsidVadr, O_invTlbAll
+            O_invData, O_invDataAll, O_invInstruction, O_invInstructionAll,
+            O_invTlbAsid, O_invTlbVadr, O_invTlbAsidVadr, O_invTlbAll
 
-                };
+        };
     endfunction
 
     function automatic logic isMemBarrierIns(input AbstractInstruction ins);

@@ -133,7 +133,7 @@ module MemSubpipe#()
 
         res.active = 1;
 
-        res.invalid = !isStoreSysUop(uname) && !isLoadSysUop(uname) && !virtualAddressValid(adr);
+        res.invalid = !isStoreSysUop(uname) && !isLoadSysUop(uname) && !virtualAddressValid(adr); // TODO: always valid for general barriers etc.?
 
         res.info.size = trSize;
 
