@@ -16,6 +16,30 @@ package ExecDefs;
     import Arith::*;
 
 
+
+    typedef enum {
+        M_none,
+
+        M_loadNormal, M_loadNormalReTlb, M_loadNormalReData,
+        M_storeNormal, M_storeNormalReTlb, M_storeNormalReData,
+
+        M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReData,
+
+        M_loadUncReq, M_loadUncGet,
+        M_storeUncReq, //?? M_storeUncCheck
+
+
+        M_loadAq, M_loadAqReTlb, M_loadAqReData,
+        M_storeRel, M_storeRelReTlb, M_storeRelReData,
+
+        M_inv, // TMP
+
+        M_pref
+
+    } MemoryAction;
+
+
+
     // Needed by backend throughout all stages after IQs, also for event detection
     typedef enum {
         ES_BEGIN,
@@ -113,12 +137,13 @@ package ExecDefs;
         UopId uid;
         MemClass memClass;
         ExecStatus status;
+        MemoryAction ma;
         Poison poison;
         Mword result;
     } UopPacket;    
 
 
-    localparam UopPacket EMPTY_UOP_PACKET = '{0, UID_NONE, MC_NONE, ES_OK, EMPTY_POISON, 'x};
+    localparam UopPacket EMPTY_UOP_PACKET = '{0, UID_NONE, MC_NONE, ES_OK, M_none, EMPTY_POISON, 'x};
 
         typedef UopPacket UopMemPacket;
     

@@ -214,7 +214,7 @@ module IssueQueue
         foreach (properPoisons[i]) properPoisons[i] = (ri.prevReady[i]) ? ri.prevPoisons[i] : ri.poisons[i];
         
         newPoison = mergePoisons(properPoisons);
-        return '{1, entry.uid, MC_NONE, ES_BEGIN, newPoison, 'x};
+        return '{1, entry.uid, MC_NONE, ES_BEGIN, M_none, newPoison, 'x};
     endfunction
 
 

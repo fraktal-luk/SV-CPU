@@ -211,6 +211,30 @@ module MemSubpipe#()
                 res.memClass = MC_NORMAL;
         end
         
+
+        if (res.ma != M_none) return res;
+
+        if (isLoadAqUop(uname))
+            res.ma = M_loadAq;
+        else if (isStoreRelUop(uname))
+            res.ma = M_storeRel;
+        else if (isMemBarrierUop(uname))
+            res.ma = M_none; // TODO
+        else if (isLoadSysUop(uname))
+            res.ma = M_none;
+        else if (isStoreSysUop(uname))
+            res.ma = M_none;
+        else if (TMP_isCrossDomainUop(uname))
+            res.ma = M_none;
+        else if (isLoadMemUop(uname))
+            res.ma = M_loadNormal;
+        else if (isStoreMemUop(uname))
+            res.ma = M_storeNormal;
+        else if (isCacheInvUop(uname))
+            res.ma = M_inv;
+        else
+            res.ma = M_none;
+
         return res; 
     endfunction
 

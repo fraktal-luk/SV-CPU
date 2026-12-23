@@ -221,9 +221,9 @@ module TmpSubSq();
             if (TMP_isCrossDomainUop(decUname(loadOp.uid))) begin
                 int index = findIndex(loadOp.uid);
                 if (StoreQueue.content[index].valReady)
-                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_OK, EMPTY_POISON, StoreQueue.content[index].val};
+                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_OK, M_none, EMPTY_POISON, StoreQueue.content[index].val};
                 else
-                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_SQ_MISS, EMPTY_POISON, 'x};
+                    StoreQueue.responseE1d_N[p] <= '{1, loadOp.uid, MC_NONE, ES_SQ_MISS, M_none, EMPTY_POISON, 'x};
             end
             else if (isLoadMemUop(decUname(loadOp.uid)))
                 StoreQueue.responseE1d_N[p] <= scanStoreQueue(StoreQueue.content, U2M(loadOp.uid), tr, ad);
@@ -300,13 +300,13 @@ module TmpSubSq();
         end
 
         if ((loadSize != fwEntry.accessDesc.info.size) || !memInside(tr.padr, loadSize, fwEntry.translation.padr, fwEntry.accessDesc.info.size)) // don't allow FW of different size because shifting would be needed
-            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_CANT_FORWARD,   EMPTY_POISON, 'x};
+            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_CANT_FORWARD, M_none, EMPTY_POISON, 'x};
         else if (!fwEntry.valReady)         // Covers, not has data -> to RQ (or store conditional not executed)
-            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_SQ_MISS,   EMPTY_POISON, 'x};
+            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_SQ_MISS,      M_none, EMPTY_POISON, 'x};
         else if (fwEntry.waitCond)
-            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_INSTANT_REPLAY,   EMPTY_POISON, 'x};
+            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_INSTANT_REPLAY, M_none,  EMPTY_POISON, 'x};
         else                                // Covers and has data -> OK
-            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_OK,        EMPTY_POISON, fwEntry.val};
+            res = '{1, FIRST_U(fwEntry.mid), MC_NONE, ES_OK,           M_none, EMPTY_POISON, fwEntry.val};
 
         if (res.active) checkSqResp(id, res, StoreQueue.memTracker.findStoreAll(U2M(res.uid)), fwEntry.accessDesc.info.size, tr.padr, loadSize);
 
@@ -539,7 +539,7 @@ module TmpSubLq();
             StoreQueue.insMap.setRefetch(entries[oldestFound[0]].mid);
         end
 
-        return '{1, FIRST_U(id), MC_NONE, ES_OK, EMPTY_POISON, 'x};
+        return '{1, FIRST_U(id), MC_NONE, ES_OK, M_none, EMPTY_POISON, 'x};
     endfunction
 
 
