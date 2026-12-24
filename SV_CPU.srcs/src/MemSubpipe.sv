@@ -215,9 +215,11 @@ module MemSubpipe#()
         if (res.ma != M_none) return res;
 
         if (isLoadAqUop(uname))
-            res.ma = M_loadAq;
-        else if (isStoreRelUop(uname))
-            res.ma = M_storeRel;
+            res.ma = M_loadAqInit;
+        else if (isStoreRelUop(uname)) begin
+                $error("---------st REl!%p", res);
+            res.ma = M_storeRelInit;
+        end
         else if (isMemBarrierUop(uname))
             res.ma = M_none; // TODO
         else if (isLoadSysUop(uname))
@@ -506,10 +508,6 @@ module MemSubpipe#()
             case (cacheResp.status)
                 CR_TLB_MISS: return M_loadNormalReTlb;
                 CR_NOT_ALLOWED: return M_error;
-                CR_INVALID: begin
-                    $error("CR_INVALID!");
-                    return M_error;
-                end
                 CR_UNCACHED: return M_loadUncReq;
                 CR_TAG_MISS: return M_loadNormalReData;
                 CR_HIT: begin
@@ -533,15 +531,23 @@ module MemSubpipe#()
             endcase
         endfunction
 
+        function automatic MemoryAction updateBasicStoreFlow(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
+            case (cacheResp.status)
+                CR_TLB_MISS: return M_storeNormalReTlb;
+                CR_NOT_ALLOWED: return M_error;
+                CR_UNCACHED: return M_storeUncReq;
+                CR_TAG_MISS: return M_storeNormalReData;
+                CR_HIT: return M_done;
+                default: $fatal(2, "Wrong cache resp: %p", cacheResp);
+            endcase
+        endfunction
+
+
 
         function automatic MemoryAction updateBasicLoadFlow_Second(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
             case (cacheResp.status)
                 CR_TLB_MISS: return M_loadUaCombReTlb;
                 CR_NOT_ALLOWED: return M_error;
-                CR_INVALID: begin
-                    $error("CR_INVALID!");
-                    return M_error;
-                end
                 CR_UNCACHED: return M_error;
                 CR_TAG_MISS: return M_loadUaCombReData;
                 CR_HIT: begin
@@ -558,6 +564,46 @@ module MemSubpipe#()
 
 
 
+        function automatic MemoryAction updateBasicLoadFlow_Aq(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
+            if (ad.info.unaligned) return M_error;
+
+            case (cacheResp.status)
+                CR_TLB_MISS: return M_loadAqReTlb;
+                CR_NOT_ALLOWED: return M_error;
+                CR_UNCACHED: return M_error;
+                CR_TAG_MISS: return M_loadAqReData;
+                CR_HIT: begin
+                    if (!sqResp.active) begin
+                        return M_done;
+                    end
+                    else begin
+                        case (sqResp.status)
+                            ES_CANT_FORWARD: return M_refetch;
+                            ES_SQ_MISS: return M_loadAqReSq;
+                            ES_INSTANT_REPLAY: return M_loadAqReInstant; // ???
+                            ES_OK: return M_done;
+                        endcase
+                    end
+                end
+                default: $fatal(2, "Wrong cache resp: %p", cacheResp);
+            endcase
+        endfunction
+
+
+        function automatic MemoryAction updateBasicStoreFlow_Rel(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
+            if (ad.info.unaligned) return M_error;
+
+            case (cacheResp.status)
+                CR_TLB_MISS: return M_storeRelReTlb;
+                CR_NOT_ALLOWED: return M_error;
+                CR_UNCACHED: return M_error;
+                CR_TAG_MISS: return M_storeRelReData;
+                CR_HIT: return M_done;
+                default: $error(2, "Wrong cache resp: %p", cacheResp);
+            endcase
+        endfunction
+
+
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
@@ -567,33 +613,40 @@ module MemSubpipe#()
             end    
 
             M_loadNormalReTlb: begin
-                // Same as for loadNormal, but CR_TLB_MISS must never happen
-                // ...
                 if (cacheResp.status inside {CR_TLB_MISS}) $error("Wrong!!");
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
             M_loadNormalReData: begin
-                // ... and TLB_MISS, NOT_ALLOWERD, UNCACHED must never happen
-                // ...
                 if (cacheResp.status inside {CR_TLB_MISS, CR_NOT_ALLOWED, CR_UNCACHED}) $error("Wrong!!");
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
             M_loadNormalReSq: begin
-                //  must be CR_HIT and SQ INSTANT_REPLAY or OK
-                // ...
                 if (!(cacheResp.status inside {CR_HIT}))  $error("Wrong");
                 if (!(sqResp.status inside {ES_INSTANT_REPLAY, ES_OK})) $error("Wrong SQ!!");
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
             M_loadNormalReInstant: begin
-                // must be CR_HIT and SQ OK 
-                // ...
                 if (!(cacheResp.status inside {CR_HIT})) $error("Wrong");
                 if (!(sqResp.status inside {ES_OK})) $error("Wrong SQ!!");
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
+            end
+
+
+            M_storeNormal: begin
+                return updateBasicStoreFlow(ad, cacheResp, sqResp);
+            end    
+
+            M_storeNormalReTlb: begin
+                if (cacheResp.status inside {CR_TLB_MISS}) $error("Wrong!!");
+                return updateBasicStoreFlow(ad, cacheResp, sqResp);
+            end
+
+            M_storeNormalReData: begin
+                if (cacheResp.status inside {CR_TLB_MISS, CR_NOT_ALLOWED, CR_UNCACHED}) $error("Wrong!!");
+                return updateBasicStoreFlow(ad, cacheResp, sqResp);
             end
 
 
@@ -631,8 +684,68 @@ module MemSubpipe#()
             end
 
             M_storeUncReq: begin
-
+                $error("EEeeeeee");
+                return M_done;
             end
+
+
+
+            //////////////////////////////////////////////////////////////////////////////
+            // Aq-rel
+
+            M_loadAqInit: return M_loadAq;
+
+            M_loadAq: begin
+
+                return updateBasicLoadFlow_Aq(ad, cacheResp, sqResp);
+            end
+
+            M_loadAqReTlb: begin
+
+                return updateBasicLoadFlow_Aq(ad, cacheResp, sqResp);
+            end
+
+            M_loadAqReData: begin
+
+                return updateBasicLoadFlow_Aq(ad, cacheResp, sqResp);
+            end
+
+            M_loadAqReSq: begin
+
+                return updateBasicLoadFlow_Aq(ad, cacheResp, sqResp);
+            end
+
+            M_loadAqReInstant: begin
+
+                return updateBasicLoadFlow_Aq(ad, cacheResp, sqResp);
+            end
+
+
+
+            M_storeRelInit: return M_storeRel;
+
+            M_storeRel: begin
+
+                return updateBasicStoreFlow_Rel(ad, cacheResp, sqResp);
+            end
+
+            M_storeRelReTlb: begin
+
+                return updateBasicStoreFlow_Rel(ad, cacheResp, sqResp);
+            end
+
+            M_storeRelReData: begin
+
+                return updateBasicStoreFlow_Rel(ad, cacheResp, sqResp);
+            end
+
+
+            ///////////////////////////////////////////////////////////////////////////////
+            // 
+
+            // sys, cross, barrier, inv, pref
+
+
 
             default: ;
         endcase

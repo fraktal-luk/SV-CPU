@@ -29,8 +29,10 @@ package ExecDefs;
         M_storeUncReq, //?? M_storeUncCheck
 
 
-        M_loadAq, M_loadAqReTlb, M_loadAqReData,
-        M_storeRel, M_storeRelReTlb, M_storeRelReData,
+        M_loadAqInit,
+            M_loadAq, M_loadAqReTlb, M_loadAqReData,    M_loadAqReSq,  M_loadAqReInstant,
+        M_storeRelInit,
+            M_storeRel, M_storeRelReTlb, M_storeRelReData,
 
         M_inv, // TMP
 
