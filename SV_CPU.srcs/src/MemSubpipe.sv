@@ -502,59 +502,104 @@ module MemSubpipe#()
 
 
 
+        function automatic MemoryAction updateBasicLoadFlow(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
+            case (cacheResp.status)
+                CR_TLB_MISS: return M_loadNormalReTlb;
+                CR_NOT_ALLOWED: return M_error;
+                CR_INVALID: begin
+                    $error("CR_INVALID!");
+                    return M_error;
+                end
+                CR_UNCACHED: return M_loadUncReq;
+                CR_TAG_MISS: return M_loadNormalReData;
+                CR_HIT: begin
+                    if (!sqResp.active) begin
+                        if (ad.info.unaligned) return M_loadUaComb;
+                        else return M_done;
+                    end
+                    else begin
+                        // TODO: combine unaligned with SQ forwarding??
+                        if (ad.info.unaligned) return M_refetch;
+
+                        case (sqResp.status)
+                            ES_CANT_FORWARD: return M_refetch;
+                            ES_SQ_MISS: return M_loadNormalReSq;
+                            ES_INSTANT_REPLAY: return M_loadNormalReInstant; // ???
+                            ES_OK: return M_done;
+                        endcase
+                    end
+                end
+                default: $fatal(2, "Wrong cache resp: %p", cacheResp);
+            endcase
+        endfunction
+
+
+
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
         case (p.ma)
             M_loadNormal: begin
-                case (cacheResp.status)
-                    CR_TLB_MISS: return M_loadNormalReTlb;
-                    CR_NOT_ALLOWED: return M_error;
-                    CR_INVALID: begin
-                        $error("CR_INVALID!");
-                        return M_error;
-                    end
-                    CR_UNCACHED: return M_loadUncReq;
-                    CR_TAG_MISS: return M_loadNormalReData;
-                    CR_HIT: begin
-                        if (!sqResp.active) begin
-                            if (ad.info.unaligned) return M_loadUaComb;
-                            else return M_done;
-                        end
-                        else begin
-                            // TODO: combine unaligned with SQ forwarding??
-                            if (ad.info.unaligned) return M_refetch;
+                // case (cacheResp.status)
+                //     CR_TLB_MISS: return M_loadNormalReTlb;
+                //     CR_NOT_ALLOWED: return M_error;
+                //     CR_INVALID: begin
+                //         $error("CR_INVALID!");
+                //         return M_error;
+                //     end
+                //     CR_UNCACHED: return M_loadUncReq;
+                //     CR_TAG_MISS: return M_loadNormalReData;
+                //     CR_HIT: begin
+                //         if (!sqResp.active) begin
+                //             if (ad.info.unaligned) return M_loadUaComb;
+                //             else return M_done;
+                //         end
+                //         else begin
+                //             // TODO: combine unaligned with SQ forwarding??
+                //             if (ad.info.unaligned) return M_refetch;
 
-                            case (sqResp.status)
-                                ES_CANT_FORWARD: return M_refetch;
-                                ES_SQ_MISS: return M_loadNormalReSq;
-                                ES_INSTANT_REPLAY: return M_loadNormalReInstant; // ???
-                                ES_OK: return M_done;
-                            endcase
-                        end
-                    end
-                    default: $fatal(2, "Wrong cache resp: %p", cacheResp);
-                endcase
+                //             case (sqResp.status)
+                //                 ES_CANT_FORWARD: return M_refetch;
+                //                 ES_SQ_MISS: return M_loadNormalReSq;
+                //                 ES_INSTANT_REPLAY: return M_loadNormalReInstant; // ???
+                //                 ES_OK: return M_done;
+                //             endcase
+                //         end
+                //     end
+                //     default: $fatal(2, "Wrong cache resp: %p", cacheResp);
+                // endcase
+
+                return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end    
 
             M_loadNormalReTlb: begin
                 // Same as for loadNormal, but CR_TLB_MISS must never happen
                 // ...
+                if (cacheResp.status inside {CR_TLB_MISS}) $error("Wrong!!");
+                return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
             M_loadNormalReData: begin
                 // ... and TLB_MISS, NOT_ALLOWERD, UNCACHED must never happen
                 // ...
+                if (cacheResp.status inside {CR_TLB_MISS, CR_NOT_ALLOWED, CR_UNCACHED}) $error("Wrong!!");
+                return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
             M_loadNormalReSq: begin
                 //  must be CR_HIT and SQ INSTANT_REPLAY or OK
                 // ...
+                if (!(cacheResp.status inside {CR_HIT}))  $error("Wrong");
+                if (!(sqResp.status inside {ES_INSTANT_REPLAY, ES_OK})) $error("Wrong SQ!!");
+                return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
             M_loadNormalReInstant: begin
                 // must be CR_HIT and SQ OK 
                 // ...
+                if (!(cacheResp.status inside {CR_HIT})) $error("Wrong");
+                if (!(sqResp.status inside {ES_OK})) $error("Wrong SQ!!");
+                return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
 
@@ -572,6 +617,9 @@ module MemSubpipe#()
                 endcase
             end
 
+            M_storeUncReq: begin
+
+            end
 
             default: ;
         endcase
