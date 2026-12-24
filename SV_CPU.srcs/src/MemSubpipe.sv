@@ -217,25 +217,32 @@ module MemSubpipe#()
         if (isLoadAqUop(uname))
             res.ma = M_loadAqInit;
         else if (isStoreRelUop(uname)) begin
-                $error("---------st REl!%p", res);
+                //$error("---------st REl!%p", res);
             res.ma = M_storeRelInit;
         end
         else if (isMemBarrierUop(uname))
-            res.ma = M_none; // TODO
-        else if (isLoadSysUop(uname))
-            res.ma = M_none;
-        else if (isStoreSysUop(uname))
-            res.ma = M_none;
+            res.ma = M_barrier; // TODO
         else if (TMP_isCrossDomainUop(uname))
-            res.ma = M_none;
+            res.ma = M_cross;
         else if (isLoadMemUop(uname))
             res.ma = M_loadNormal;
         else if (isStoreMemUop(uname))
             res.ma = M_storeNormal;
         else if (isCacheInvUop(uname))
             res.ma = M_inv;
+        else if (isLoadSysUop(uname))
+            res.ma = M_loadSys;
+        else if (isStoreSysUop(uname))
+            res.ma = M_storeSys;
+        else if (isCacheInvUop(uname))
+            res.ma = M_inv;
+        else if (isNoAccessUop(uname))
+            res.ma = M_pref;
         else
             res.ma = M_none;
+
+        // TODO: translate op
+
 
         return res; 
     endfunction
@@ -741,10 +748,39 @@ module MemSubpipe#()
 
 
             ///////////////////////////////////////////////////////////////////////////////
-            // 
+            // Sys
 
-            // sys, cross, barrier, inv, pref
+            M_loadSys: begin
+                if (sysResp.status == CR_HIT) return M_done;
+                else return M_error;
+            end
 
+            M_storeSys: begin
+                if (sysResp.status == CR_HIT) return M_done;
+                else return M_error;
+            end
+
+            /////////////////////////////////////////////
+            // Barrier
+
+            M_barrier: return M_done;
+
+            M_inv: return M_done;
+
+            M_pref: return M_done;
+
+            M_translate: begin
+                case (cacheResp.status)
+                    CR_TLB_MISS: return M_translateReTlb;
+                    CR_TAG_MISS, CR_UNCACHED, CR_HIT: return M_done; 
+                    default: return M_error;
+                endcase
+            end
+
+            M_cross: begin
+                if (sqResp.status == ES_OK) return M_done;
+                else return M_crossRe;
+            end
 
 
             default: ;

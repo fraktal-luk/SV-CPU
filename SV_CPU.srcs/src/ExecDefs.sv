@@ -34,9 +34,18 @@ package ExecDefs;
         M_storeRelInit,
             M_storeRel, M_storeRelReTlb, M_storeRelReData,
 
+        M_loadSys,
+        M_storeSys,
+
         M_inv, // TMP
 
+        M_barrier,
+
         M_pref,
+
+        M_translate, M_translateReTlb,
+
+        M_cross, M_crossRe,
 
             M_error,
             M_refetch,
