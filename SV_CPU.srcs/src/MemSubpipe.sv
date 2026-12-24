@@ -259,8 +259,14 @@ module MemSubpipe#()
             res.status = ES_INVALID;
             res.result = 0;
             insMap.setException(U2M(p.uid), PE_MEM_INVALID_ADDRESS);
+
+            res.ma = M_error;
             return res;
         end
+
+
+            res.ma = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+
 
         case (p.memClass)
             MC_SYS: begin
@@ -492,6 +498,86 @@ module MemSubpipe#()
     // Must be in module because refers to module function (get args)
     function automatic Mword getEffectiveAddress(input UopId uid);
         return (uid == UID_NONE) ? 'x : calcEffectiveAddress(rn.getAndVerifyArgs(uid));
+    endfunction
+
+
+
+    function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
+                                             input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
+                                             input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
+        case (p.ma)
+            M_loadNormal: begin
+                case (cacheResp.status)
+                    CR_TLB_MISS: return M_loadNormalReTlb;
+                    CR_NOT_ALLOWED: return M_error;
+                    CR_INVALID: begin
+                        $error("CR_INVALID!");
+                        return M_error;
+                    end
+                    CR_UNCACHED: return M_loadUncReq;
+                    CR_TAG_MISS: return M_loadNormalReData;
+                    CR_HIT: begin
+                        if (!sqResp.active) begin
+                            if (ad.info.unaligned) return M_loadUaComb;
+                            else return M_done;
+                        end
+                        else begin
+                            // TODO: combine unaligned with SQ forwarding??
+                            if (ad.info.unaligned) return M_refetch;
+
+                            case (sqResp.status)
+                                ES_CANT_FORWARD: return M_refetch;
+                                ES_SQ_MISS: return M_loadNormalReSq;
+                                ES_INSTANT_REPLAY: return M_loadNormalReInstant; // ???
+                                ES_OK: return M_done;
+                            endcase
+                        end
+                    end
+                    default: $fatal(2, "Wrong cache resp: %p", cacheResp);
+                endcase
+            end    
+
+            M_loadNormalReTlb: begin
+                // Same as for loadNormal, but CR_TLB_MISS must never happen
+                // ...
+            end
+
+            M_loadNormalReData: begin
+                // ... and TLB_MISS, NOT_ALLOWERD, UNCACHED must never happen
+                // ...
+            end
+
+            M_loadNormalReSq: begin
+                //  must be CR_HIT and SQ INSTANT_REPLAY or OK
+                // ...
+            end
+
+            M_loadNormalReInstant: begin
+                // must be CR_HIT and SQ OK 
+                // ...
+            end
+
+
+
+            // Uncached access
+            M_loadUncReq: begin
+                return M_loadUncGet;        
+            end
+
+            M_loadUncGet: begin
+                case (cacheResp.status)
+                    CR_INVALID: return M_error;
+                    CR_HIT: return M_done;
+                    default: $fatal(2, "Wat");
+                endcase
+            end
+
+
+            default: ;
+        endcase
+
+
+        return M_none;
     endfunction
 
 endmodule

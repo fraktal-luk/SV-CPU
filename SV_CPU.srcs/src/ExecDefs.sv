@@ -20,7 +20,7 @@ package ExecDefs;
     typedef enum {
         M_none,
 
-        M_loadNormal, M_loadNormalReTlb, M_loadNormalReData,
+        M_loadNormal, M_loadNormalReTlb, M_loadNormalReData,    M_loadNormalReSq,  M_loadNormalReInstant,
         M_storeNormal, M_storeNormalReTlb, M_storeNormalReData,
 
         M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReData,
@@ -34,7 +34,11 @@ package ExecDefs;
 
         M_inv, // TMP
 
-        M_pref
+        M_pref,
+
+            M_error,
+            M_refetch,
+            M_done
 
     } MemoryAction;
 
