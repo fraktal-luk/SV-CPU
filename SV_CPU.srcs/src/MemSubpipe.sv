@@ -534,41 +534,35 @@ module MemSubpipe#()
         endfunction
 
 
+        function automatic MemoryAction updateBasicLoadFlow_Second(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
+            case (cacheResp.status)
+                CR_TLB_MISS: return M_loadUaCombReTlb;
+                CR_NOT_ALLOWED: return M_error;
+                CR_INVALID: begin
+                    $error("CR_INVALID!");
+                    return M_error;
+                end
+                CR_UNCACHED: return M_error;
+                CR_TAG_MISS: return M_loadUaCombReData;
+                CR_HIT: begin
+                    if (!sqResp.active) begin
+                        return M_done;
+                    end
+                    else begin
+                        return M_refetch;
+                    end
+                end
+                default: $fatal(2, "Wrong cache resp: %p", cacheResp);
+            endcase
+        endfunction
+
+
 
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
         case (p.ma)
             M_loadNormal: begin
-                // case (cacheResp.status)
-                //     CR_TLB_MISS: return M_loadNormalReTlb;
-                //     CR_NOT_ALLOWED: return M_error;
-                //     CR_INVALID: begin
-                //         $error("CR_INVALID!");
-                //         return M_error;
-                //     end
-                //     CR_UNCACHED: return M_loadUncReq;
-                //     CR_TAG_MISS: return M_loadNormalReData;
-                //     CR_HIT: begin
-                //         if (!sqResp.active) begin
-                //             if (ad.info.unaligned) return M_loadUaComb;
-                //             else return M_done;
-                //         end
-                //         else begin
-                //             // TODO: combine unaligned with SQ forwarding??
-                //             if (ad.info.unaligned) return M_refetch;
-
-                //             case (sqResp.status)
-                //                 ES_CANT_FORWARD: return M_refetch;
-                //                 ES_SQ_MISS: return M_loadNormalReSq;
-                //                 ES_INSTANT_REPLAY: return M_loadNormalReInstant; // ???
-                //                 ES_OK: return M_done;
-                //             endcase
-                //         end
-                //     end
-                //     default: $fatal(2, "Wrong cache resp: %p", cacheResp);
-                // endcase
-
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end    
 
@@ -603,7 +597,26 @@ module MemSubpipe#()
             end
 
 
+            //////////////////////////////////////////////////////////////////////////
+            // Unaligned second part:
+            M_loadUaComb: begin
+                // if SQ FW, we refetch? and for all parts of this flow?
 
+                return updateBasicLoadFlow_Second(ad, cacheResp, sqResp);
+            end
+
+            M_loadUaCombReTlb: begin
+
+                return updateBasicLoadFlow_Second(ad, cacheResp, sqResp);
+            end
+
+            M_loadUaCombReData: begin
+
+                return updateBasicLoadFlow_Second(ad, cacheResp, sqResp);
+            end
+
+
+            ///////////////////////////////////////////////////////////////////////////
             // Uncached access
             M_loadUncReq: begin
                 return M_loadUncGet;        
