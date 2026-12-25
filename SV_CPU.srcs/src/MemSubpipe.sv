@@ -316,28 +316,6 @@ module MemSubpipe#()
         // TODO: cache invalidate!
 
         case (p.memClass)
-            // MC_SYS: begin
-            //         assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
-            //     return TMP_updateSysTransfer(res, sysResp);
-            // end
-
-            // MC_CROSS_DOMAIN: begin
-
-            //             assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
-
-            //     if (sqResp.status == ES_SQ_MISS) begin
-            //         res.status = ES_SQ_MISS;
-            //         return res;
-            //     end
-            //     else if (sqResp.status == ES_OK) begin
-            //         res.status = ES_OK;
-            //         res.result = sqResp.result;
-            //         insMap.setActualResult(uid, res.result);
-            //         return res;
-            //     end
-            //     else
-            //         $fatal(2, "Wrong SQ response");
-            // end
             MC_BARRIER: begin
                         assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
 
@@ -474,6 +452,10 @@ module MemSubpipe#()
         else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
                         assert (oldMA inside {M_pref}) else $error("pref wrong");
 
+            res.status = ES_OK;
+        end
+        else if (isCacheInvUop(uname)) begin
+                $error("Inv op Exec");
             res.status = ES_OK;
         end
 
