@@ -234,6 +234,8 @@ module MemSubpipe#()
             res.ma = M_loadSys;
         else if (isStoreSysUop(uname))
             res.ma = M_storeSys;
+        else if (uname inside {UOP_mem_translate})
+            res.ma = M_translate;
         else if (isNoAccessUop(uname))
             res.ma = M_pref;
         else begin
@@ -267,6 +269,9 @@ module MemSubpipe#()
         UopMemPacket res = p;
         UopId uid = p.uid;
         UopName uname = decUname(uid);
+            MemoryAction oldMA = p.ma;
+            MemoryAction newMA = M_none;
+
 
         if (!p.active)
             return res;
@@ -281,15 +286,19 @@ module MemSubpipe#()
         end
 
 
-            res.ma = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
-
+            newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+            res.ma = newMA;
 
         case (p.memClass)
             MC_SYS: begin
+                    assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
                 return TMP_updateSysTransfer(res, sysResp);
             end
 
             MC_CROSS_DOMAIN: begin
+
+                        assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
+
                 if (sqResp.status == ES_SQ_MISS) begin
                     res.status = ES_SQ_MISS;
                     return res;
@@ -304,6 +313,8 @@ module MemSubpipe#()
                     $fatal(2, "Wrong SQ response");
             end
             MC_BARRIER: begin
+                        assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
+
                 case (p.status)
                     ES_BEGIN: res.status = ES_BARRIER_1;
                     ES_BARRIER_1: res.status = ES_OK;
@@ -313,6 +324,12 @@ module MemSubpipe#()
             end
 
             MC_AQ_REL: begin
+
+                    assert (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
+                                          M_storeRelInit, M_storeRel, M_storeRelReTlb, M_storeRelReData}
+
+                        ) else $error("aqrel wrong");
+
                 case (p.status)
                     ES_BEGIN, ES_INSTANT_REPLAY: begin
                         if (ad.info.unaligned) begin
@@ -343,6 +360,10 @@ module MemSubpipe#()
 
 
             MC_UNCACHED: begin
+
+                    assert (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}
+                        ) else $error("unc wrong");                
+
                 case (p.status)
 
                     // Uncached flow
@@ -416,7 +437,7 @@ module MemSubpipe#()
 
         assert (!uncachedResp.active) else $error("Why uncched\n%p\n%p", uncachedResp, cacheResp);
         
-        return updateE2_Regular(p, ad, cacheResp, sqResp, lqResp);
+        return updateE2_Regular(p, ad, cacheResp, sqResp, lqResp,  oldMA, newMA);
     endfunction
 
 
@@ -442,7 +463,8 @@ module MemSubpipe#()
 
 
     function automatic UopMemPacket updateE2_Regular(input UopMemPacket p, input AccessDesc ad, input DataCacheOutput cacheResp,
-                                                     input UopPacket sqResp, input UopPacket lqResp);
+                                                     input UopPacket sqResp, input UopPacket lqResp,
+                                                     input MemoryAction oldMA, input MemoryAction newMA);
         UopPacket res = p;
         UopId uid = p.uid;
         UopName uname = decUname(uid);
@@ -451,11 +473,14 @@ module MemSubpipe#()
 
         // No misses or special actions, typical load/store
         if (uname == UOP_mem_translate) begin
+                        assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
             res.status = ES_OK;
             res.result = cacheResp.data;
             insMap.setActualResult(uid, res.result);
         end
         else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+                        assert (oldMA inside {M_pref}) else $error("pref wrong");
+
             res.status = ES_OK;
         end
         else if (isLoadMemUop(uname)) begin
@@ -490,10 +515,19 @@ module MemSubpipe#()
                     assert (cacheResp.status != CR_UNCACHED) else $error("unc response"); // NEVER
 
                     if (res.memClass == MC_UPPER_B) begin
+
+                            assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
+                            else $error("comb wrong: %p\n%p", decUname(p.uid), p);
+
                         res.status = ES_OK;
                         res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
                     end
                     else begin
+                        assert (oldMA inside {M_loadNormal, M_loadNormalReTlb, M_loadNormalReData,
+                                              M_loadAq, M_loadAqReTlb, M_loadAqReData
+                            }) else $error("load nonSQ wrong");
+
+
                         res.status = ES_OK;
                         res.result = loadValue(cacheResp.data, uname);
                     end
@@ -621,6 +655,12 @@ module MemSubpipe#()
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
+            
+
+            if (p.uid.m == 10773) begin
+                $error("\n!!!!!!!!!!!!\n%p\nad = %p\nca = %p\nsq = %p\n", p, ad, cacheResp, sqResp);
+            end
+
         case (p.ma)
             M_loadNormal: begin
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
@@ -787,6 +827,8 @@ module MemSubpipe#()
                     default: return M_error;
                 endcase
             end
+
+            M_translateReTlb: return M_done;
 
             M_cross, M_crossRe: begin
                 if (sqResp.status == ES_OK) return M_done;
