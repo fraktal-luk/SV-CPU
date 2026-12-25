@@ -313,11 +313,34 @@ module MemSubpipe#()
             res.ma = newMA;
 
 
-        // TODO: cache invalidate!
+        // No misses or special actions, typical load/store
+        if (uname == UOP_mem_translate) begin
+                    assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
+            res.status = ES_OK;
+            res.result = cacheResp.data;
+            insMap.setActualResult(uid, res.result);
+
+            return res;
+        end
+        else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+                        assert (oldMA inside {M_pref}) else $error("pref wrong");
+
+            res.status = ES_OK;
+
+            return res;
+        end
+        else if (isCacheInvUop(uname)) begin
+                //$error("Inv op Exec");
+            res.status = ES_OK;
+
+            return res;
+        end
+
+
 
         case (p.memClass)
             MC_BARRIER: begin
-                        assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
+                assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
 
                 case (p.status)
                     ES_BEGIN: res.status = ES_BARRIER_1;
@@ -328,10 +351,8 @@ module MemSubpipe#()
             end
 
             MC_AQ_REL: begin
-
-                    assert (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
+                assert (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
                                           M_storeRelInit, M_storeRel, M_storeRelReTlb, M_storeRelReData}
-
                         ) else $error("aqrel wrong");
 
                 case (p.status)
@@ -363,8 +384,10 @@ module MemSubpipe#()
             end
 
 
+
+
             MC_UNCACHED: begin
-                    assert (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}
+                assert (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}
                         ) else $error("unc wrong");                
 
                 case (p.status)
@@ -398,6 +421,9 @@ module MemSubpipe#()
 
                 endcase
             end
+
+
+
 
             MC_NORMAL, MC_UPPER_B: ;
 
@@ -442,22 +468,13 @@ module MemSubpipe#()
 
         assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
-        // No misses or special actions, typical load/store
-        if (uname == UOP_mem_translate) begin
-                    assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
-            res.status = ES_OK;
-            res.result = cacheResp.data;
-            insMap.setActualResult(uid, res.result);
-        end
-        else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
-                        assert (oldMA inside {M_pref}) else $error("pref wrong");
 
+
+        if (isStoreMemUop(uname)) begin
             res.status = ES_OK;
+            return res;
         end
-        else if (isCacheInvUop(uname)) begin
-                $error("Inv op Exec");
-            res.status = ES_OK;
-        end
+
 
         return updateE2_Regular(res, ad, cacheResp, sqResp, lqResp,  oldMA, newMA);
     endfunction
@@ -490,11 +507,6 @@ module MemSubpipe#()
         UopPacket res = p;
         UopId uid = p.uid;
         UopName uname = decUname(uid);
-
-
-        if (isStoreMemUop(uname)) begin
-            res.status = ES_OK;
-        end
 
 
         if (isLoadMemUop(uname)) begin
