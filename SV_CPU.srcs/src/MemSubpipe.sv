@@ -216,10 +216,8 @@ module MemSubpipe#()
 
         if (isLoadAqUop(uname))
             res.ma = M_loadAqInit;
-        else if (isStoreRelUop(uname)) begin
-                //$error("---------st REl!%p", res);
+        else if (isStoreRelUop(uname))
             res.ma = M_storeRelInit;
-        end
         else if (isMemBarrierUop(uname))
             res.ma = M_barrierInit;
         else if (TMP_isCrossDomainUop(uname))
@@ -240,18 +238,8 @@ module MemSubpipe#()
             res.ma = M_pref;
         else begin
             res.ma = M_none;
-
-                $error("Different op: %p\n%p", uname, p);
+            $error("Different op: %p\n%p", uname, p);
         end
-        // TODO: translate op
-
-        // if (uname == UOP_mem_translate) begin
-        //     res.status = ES_OK;
-        //     res.result = cacheResp.data;
-        //     insMap.setActualResult(uid, res.result);
-        // end
-        // else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
-        //     res.status = ES_OK;
 
         return res; 
     endfunction
@@ -272,34 +260,23 @@ module MemSubpipe#()
             MemoryAction oldMA = p.ma;
             MemoryAction newMA = M_none;
 
-
         if (!p.active)
             return res;
 
-        if (ad.invalid) begin
-            res.status = ES_INVALID;
-            res.result = 0;
-            insMap.setException(U2M(p.uid), PE_MEM_INVALID_ADDRESS);
-
-            res.ma = M_error;
-            return res;
-        end
-
-
-            newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
-            res.ma = newMA;
-
-
-              //  if (newMA == M_loadUaComb) $error("----------- We habe UA!\n%p", res);
-
+        // Non memory related
         case (p.memClass)
             MC_SYS: begin
+
+                newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+                res.ma = newMA;
+
                     assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
                 return TMP_updateSysTransfer(res, sysResp);
             end
 
             MC_CROSS_DOMAIN: begin
-
+                newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+                res.ma = newMA;
                         assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
 
                 if (sqResp.status == ES_SQ_MISS) begin
@@ -315,6 +292,52 @@ module MemSubpipe#()
                 else
                     $fatal(2, "Wrong SQ response");
             end
+
+
+            default: ;
+        endcase
+
+
+        // Concerning actual memory
+
+        if (ad.invalid) begin
+            res.status = ES_INVALID;
+            res.result = 0;
+            insMap.setException(U2M(p.uid), PE_MEM_INVALID_ADDRESS);
+
+            res.ma = M_error;
+            return res;
+        end
+
+            newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+            res.ma = newMA;
+
+
+        // TODO: cache invalidate!
+
+        case (p.memClass)
+            // MC_SYS: begin
+            //         assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
+            //     return TMP_updateSysTransfer(res, sysResp);
+            // end
+
+            // MC_CROSS_DOMAIN: begin
+
+            //             assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
+
+            //     if (sqResp.status == ES_SQ_MISS) begin
+            //         res.status = ES_SQ_MISS;
+            //         return res;
+            //     end
+            //     else if (sqResp.status == ES_OK) begin
+            //         res.status = ES_OK;
+            //         res.result = sqResp.result;
+            //         insMap.setActualResult(uid, res.result);
+            //         return res;
+            //     end
+            //     else
+            //         $fatal(2, "Wrong SQ response");
+            // end
             MC_BARRIER: begin
                         assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
 
@@ -363,7 +386,6 @@ module MemSubpipe#()
 
 
             MC_UNCACHED: begin
-
                     assert (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}
                         ) else $error("unc wrong");                
 
@@ -439,7 +461,22 @@ module MemSubpipe#()
         // else: _Regular
 
         assert (!uncachedResp.active) else $error("Why uncched\n%p\n%p", uncachedResp, cacheResp);
-        
+
+        assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
+
+        // No misses or special actions, typical load/store
+        if (uname == UOP_mem_translate) begin
+                    assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
+            res.status = ES_OK;
+            res.result = cacheResp.data;
+            insMap.setActualResult(uid, res.result);
+        end
+        else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+                        assert (oldMA inside {M_pref}) else $error("pref wrong");
+
+            res.status = ES_OK;
+        end
+
         return updateE2_Regular(res, ad, cacheResp, sqResp, lqResp,  oldMA, newMA);
     endfunction
 
@@ -472,25 +509,13 @@ module MemSubpipe#()
         UopId uid = p.uid;
         UopName uname = decUname(uid);
 
-        assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
-
-               // if (p.uid.m == 10773) $error(" >>>>>>>> is regular\n%p", p);
-
-
-        // No misses or special actions, typical load/store
-        if (uname == UOP_mem_translate) begin
-                        assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
-            res.status = ES_OK;
-            res.result = cacheResp.data;
-            insMap.setActualResult(uid, res.result);
-        end
-        else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
-                        assert (oldMA inside {M_pref}) else $error("pref wrong");
-
+        if (isStoreMemUop(uname)) begin
             res.status = ES_OK;
         end
-        else if (isLoadMemUop(uname)) begin
+
+
+        if (isLoadMemUop(uname)) begin
             // First run of block-crossing load?
             if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
                 res.memClass = MC_UPPER_B;
@@ -522,8 +547,7 @@ module MemSubpipe#()
                     assert (cacheResp.status != CR_UNCACHED) else $error("unc response"); // NEVER
 
                     if (res.memClass == MC_UPPER_B) begin
-
-                            assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
+                        assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
                             else $error("comb wrong: %p\n%p", decUname(p.uid), p);
 
                         res.status = ES_OK;
@@ -534,7 +558,6 @@ module MemSubpipe#()
                                               M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq
                             }) else $error("load nonSQ wrong %p -> %p", oldMA, newMA);
 
-
                         res.status = ES_OK;
                         res.result = loadValue(cacheResp.data, uname);
                     end
@@ -544,9 +567,7 @@ module MemSubpipe#()
             end
         end
 
-        if (isStoreMemUop(uname)) begin
-            res.status = ES_OK;
-        end
+
 
         return res;
     endfunction
@@ -568,7 +589,6 @@ module MemSubpipe#()
                 CR_HIT: begin
                     if (!sqResp.active) begin
                         if (ad.info.blockCross) begin
-                               // $error("  >>>>>>>>>>>> bl cross !!! ");
                             return M_loadUaComb;
                         end
                         else return M_done;
@@ -665,18 +685,8 @@ module MemSubpipe#()
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
-            
-
-            if (p.uid.m == 10773) begin
-               // $error("\n!!!!!!!!!!!!\n%p\nad = %p\nca = %p\nsq = %p\n", p, ad, cacheResp, sqResp);
-            end
-
         case (p.ma)
             M_loadNormal: begin
-
-                    if (p.uid.m == 10773) begin
-                       // $error(">>>>>>>>>>  updating");
-                    end
 
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end    
@@ -753,8 +763,7 @@ module MemSubpipe#()
             end
 
             M_storeUncReq: begin
-                   // $error("EEeeeeee");
-                return M_storeUncCheck;//M_done;
+                return M_storeUncCheck;
             end
 
             M_storeUncCheck: return M_done;
@@ -828,7 +837,6 @@ module MemSubpipe#()
             M_barrierInit: return M_barrier;
 
             M_barrier: begin 
-                //$error("barrier  %p\n%p", decUname(p.uid), p);
                 return M_done;
             end
             M_inv: return M_done;
