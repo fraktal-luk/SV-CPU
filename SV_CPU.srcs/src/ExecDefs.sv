@@ -39,7 +39,8 @@ package ExecDefs;
 
         M_inv, // TMP
 
-        M_barrier,
+        M_barrierInit,
+            M_barrier,
 
         M_pref,
 

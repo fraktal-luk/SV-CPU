@@ -221,7 +221,7 @@ module MemSubpipe#()
             res.ma = M_storeRelInit;
         end
         else if (isMemBarrierUop(uname))
-            res.ma = M_barrier; // TODO
+            res.ma = M_barrierInit;
         else if (TMP_isCrossDomainUop(uname))
             res.ma = M_cross;
         else if (isLoadMemUop(uname))
@@ -770,8 +770,12 @@ module MemSubpipe#()
             /////////////////////////////////////////////
             // Barrier
 
-            M_barrier: return M_done;
+            M_barrierInit: return M_barrier;
 
+            M_barrier: begin 
+                //$error("barrier  %p\n%p", decUname(p.uid), p);
+                return M_done;
+            end
             M_inv: return M_done;
 
             M_pref: return M_done;
