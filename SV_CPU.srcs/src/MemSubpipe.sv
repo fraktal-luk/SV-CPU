@@ -289,6 +289,9 @@ module MemSubpipe#()
             newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
             res.ma = newMA;
 
+
+              //  if (newMA == M_loadUaComb) $error("----------- We habe UA!\n%p", res);
+
         case (p.memClass)
             MC_SYS: begin
                     assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
@@ -437,7 +440,7 @@ module MemSubpipe#()
 
         assert (!uncachedResp.active) else $error("Why uncched\n%p\n%p", uncachedResp, cacheResp);
         
-        return updateE2_Regular(p, ad, cacheResp, sqResp, lqResp,  oldMA, newMA);
+        return updateE2_Regular(res, ad, cacheResp, sqResp, lqResp,  oldMA, newMA);
     endfunction
 
 
@@ -470,6 +473,10 @@ module MemSubpipe#()
         UopName uname = decUname(uid);
 
         assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
+
+
+               // if (p.uid.m == 10773) $error(" >>>>>>>> is regular\n%p", p);
+
 
         // No misses or special actions, typical load/store
         if (uname == UOP_mem_translate) begin
@@ -523,9 +530,9 @@ module MemSubpipe#()
                         res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
                     end
                     else begin
-                        assert (oldMA inside {M_loadNormal, M_loadNormalReTlb, M_loadNormalReData,
-                                              M_loadAq, M_loadAqReTlb, M_loadAqReData
-                            }) else $error("load nonSQ wrong");
+                        assert (oldMA inside {M_loadNormal, M_loadNormalReTlb, M_loadNormalReData, M_loadNormalReSq,
+                                              M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq
+                            }) else $error("load nonSQ wrong %p -> %p", oldMA, newMA);
 
 
                         res.status = ES_OK;
@@ -560,7 +567,10 @@ module MemSubpipe#()
                 CR_TAG_MISS: return M_loadNormalReData;
                 CR_HIT: begin
                     if (!sqResp.active) begin
-                        if (ad.info.unaligned) return M_loadUaComb;
+                        if (ad.info.blockCross) begin
+                               // $error("  >>>>>>>>>>>> bl cross !!! ");
+                            return M_loadUaComb;
+                        end
                         else return M_done;
                     end
                     else begin
@@ -658,11 +668,16 @@ module MemSubpipe#()
             
 
             if (p.uid.m == 10773) begin
-                $error("\n!!!!!!!!!!!!\n%p\nad = %p\nca = %p\nsq = %p\n", p, ad, cacheResp, sqResp);
+               // $error("\n!!!!!!!!!!!!\n%p\nad = %p\nca = %p\nsq = %p\n", p, ad, cacheResp, sqResp);
             end
 
         case (p.ma)
             M_loadNormal: begin
+
+                    if (p.uid.m == 10773) begin
+                       // $error(">>>>>>>>>>  updating");
+                    end
+
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end    
 
@@ -678,7 +693,7 @@ module MemSubpipe#()
 
             M_loadNormalReSq: begin
                 if (!(cacheResp.status inside {CR_HIT}))  $error("Wrong");
-                if (!(sqResp.status inside {ES_INSTANT_REPLAY, ES_OK})) $error("Wrong SQ!!");
+                if (!(sqResp.status inside {ES_SQ_MISS, ES_INSTANT_REPLAY, ES_OK})) $error("Wrong SQ!!  %p\n%p\n%p", p, cacheResp, sqResp);
                 return updateBasicLoadFlow(ad, cacheResp, sqResp);
             end
 
