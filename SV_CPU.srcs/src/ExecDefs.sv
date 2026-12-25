@@ -26,7 +26,7 @@ package ExecDefs;
         M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReData,
 
         M_loadUncReq, M_loadUncGet,
-        M_storeUncReq, //?? M_storeUncCheck
+        M_storeUncReq, M_storeUncCheck,
 
 
         M_loadAqInit,

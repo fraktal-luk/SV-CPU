@@ -234,15 +234,22 @@ module MemSubpipe#()
             res.ma = M_loadSys;
         else if (isStoreSysUop(uname))
             res.ma = M_storeSys;
-        else if (isCacheInvUop(uname))
-            res.ma = M_inv;
         else if (isNoAccessUop(uname))
             res.ma = M_pref;
-        else
+        else begin
             res.ma = M_none;
 
+                $error("Different op: %p\n%p", uname, p);
+        end
         // TODO: translate op
 
+        // if (uname == UOP_mem_translate) begin
+        //     res.status = ES_OK;
+        //     res.result = cacheResp.data;
+        //     insMap.setActualResult(uid, res.result);
+        // end
+        // else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+        //     res.status = ES_OK;
 
         return res; 
     endfunction
@@ -691,11 +698,11 @@ module MemSubpipe#()
             end
 
             M_storeUncReq: begin
-                $error("EEeeeeee");
-                return M_done;
+                   // $error("EEeeeeee");
+                return M_storeUncCheck;//M_done;
             end
 
-
+            M_storeUncCheck: return M_done;
 
             //////////////////////////////////////////////////////////////////////////////
             // Aq-rel
@@ -777,13 +784,14 @@ module MemSubpipe#()
                 endcase
             end
 
-            M_cross: begin
+            M_cross, M_crossRe: begin
                 if (sqResp.status == ES_OK) return M_done;
                 else return M_crossRe;
             end
 
-
-            default: ;
+            default: begin
+                $error("Other ma! %p\n%p", decUname(p.uid), p);
+            end
         endcase
 
 
