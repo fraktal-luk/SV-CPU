@@ -544,11 +544,22 @@ module MemSubpipe#()
                             // TODO: refetch if SQ matches
 
 
-                                $error("BC,  SQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
+                               // $error("BC,  SQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
 
-                        res.memClass = MC_UPPER_B;
-                        res.status = ES_LOWER_DONE;
-                        res.result = cacheResp.data;
+                            // res.memClass = MC_UPPER_B;
+                            // res.status = ES_LOWER_DONE;
+                            // res.result = cacheResp.data;
+
+                            res.status = ES_REFETCH;
+                            insMap.setRefetch(U2M(uid));
+                            res.result = 0; // TMP
+
+                        return res;
+                    end
+                    else if (res.memClass == MC_UPPER_B) begin
+                        res.status = ES_REFETCH;
+                        insMap.setRefetch(U2M(uid));
+                        res.result = 0; // TMP
 
                         return res;
                     end
@@ -581,7 +592,7 @@ module MemSubpipe#()
                             // TODO: refetch if SQ matches
 
 
-                                $error("BC, noSQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
+                               // $error("BC, noSQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
 
                         res.memClass = MC_UPPER_B;
                         res.status = ES_LOWER_DONE;

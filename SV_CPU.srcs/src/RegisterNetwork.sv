@@ -121,7 +121,7 @@ module RegisterNetwork();
         UopInfo ui = AbstractCore.insMap.getU(producer);
 
         assert (ui.physDest === source) else $fatal(2, "Not correct match, should be %p:", ii.id);
-        assert (ui.resultA === result) else $fatal(2, "Value differs! %d // %d;\n %p\n%s", ui.resultA, result, ii, disasm(ii.basicData.bits));
+        assert ((ui.resultA === result) || ii.refetch) else $fatal(2, "Value differs! %d // %d;\n %p\n%s", ui.resultA, result, ii, disasm(ii.basicData.bits));
     endfunction
 
 
