@@ -518,18 +518,40 @@ module MemSubpipe#()
         assert (isLoadMemUop(uname)) else $error("Regular but not mem load?");
 
 
-        if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
-                // TODO: refetch if SQ matches
+        // if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
+        //         // TODO: refetch if SQ matches
 
 
-            res.memClass = MC_UPPER_B;
-            res.status = ES_LOWER_DONE;
-            res.result = cacheResp.data;
-        end
-        else begin
+        //             $error("BC, first:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
+
+        //     res.memClass = MC_UPPER_B;
+        //     res.status = ES_LOWER_DONE;
+        //     res.result = cacheResp.data;
+
+        //     return res;
+        // end
+        // else 
+            begin
             if (sqResp.active) begin
                     // TODO: refetch if it's upper part
 
+                    if (ad.info.blockCross) begin
+                         // $error("sqResp for BC!  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
+                    end
+
+
+                    if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
+                            // TODO: refetch if SQ matches
+
+
+                                $error("BC,  SQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
+
+                        res.memClass = MC_UPPER_B;
+                        res.status = ES_LOWER_DONE;
+                        res.result = cacheResp.data;
+
+                        return res;
+                    end
 
 
                 if (sqResp.status == ES_CANT_FORWARD) begin
@@ -553,6 +575,21 @@ module MemSubpipe#()
             end
             else begin //no forwarding
                 assert (cacheResp.status != CR_UNCACHED) else $error("unc response"); // NEVER
+
+
+                    if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
+                            // TODO: refetch if SQ matches
+
+
+                                $error("BC, noSQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
+
+                        res.memClass = MC_UPPER_B;
+                        res.status = ES_LOWER_DONE;
+                        res.result = cacheResp.data;
+
+                        return res;
+                    end
+
 
                 if (res.memClass == MC_UPPER_B) begin
                     assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
