@@ -263,10 +263,10 @@ module MemSubpipe#()
         if (!p.active)
             return res;
 
-        // Non memory related
-        case (p.memClass)
-            MC_SYS: begin
 
+
+        case (oldMA)
+            M_loadSys, M_storeSys: begin
                 newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
                 res.ma = newMA;
 
@@ -274,7 +274,7 @@ module MemSubpipe#()
                 return TMP_updateSysTransfer(res, sysResp);
             end
 
-            MC_CROSS_DOMAIN: begin
+            M_cross, M_crossRe: begin
                 newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
                 res.ma = newMA;
 
@@ -299,6 +299,43 @@ module MemSubpipe#()
         endcase
 
 
+
+        // // Non memory related
+        // case (p.memClass)
+        //     MC_SYS: begin
+
+        //         newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+        //         res.ma = newMA;
+
+        //             assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
+        //         return TMP_updateSysTransfer(res, sysResp);
+        //     end
+
+        //     MC_CROSS_DOMAIN: begin
+        //         newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
+        //         res.ma = newMA;
+
+        //                 assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
+
+        //         if (sqResp.status == ES_SQ_MISS) begin
+        //             res.status = ES_SQ_MISS;
+        //             return res;
+        //         end
+        //         else if (sqResp.status == ES_OK) begin
+        //             res.status = ES_OK;
+        //             res.result = sqResp.result;
+        //             insMap.setActualResult(uid, res.result);
+        //             return res;
+        //         end
+        //         else
+        //             $fatal(2, "Wrong SQ response");
+        //     end
+
+
+        //     default: ;
+        // endcase
+
+
         // Concerning actual memory
 
         if (ad.invalid) begin
@@ -315,7 +352,8 @@ module MemSubpipe#()
 
 
         // No misses or special actions, typical load/store
-        if (uname == UOP_mem_translate) begin
+        //if (uname == UOP_mem_translate) begin
+        if (oldMA inside {M_translate, M_translateReTlb}) begin
                     assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
             res.status = ES_OK;
             res.result = cacheResp.data;
@@ -323,14 +361,16 @@ module MemSubpipe#()
 
             return res;
         end
-        else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+        //else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
+        else if (oldMA inside {M_pref}) begin
                         assert (oldMA inside {M_pref}) else $error("pref wrong");
 
             res.status = ES_OK;
 
             return res;
         end
-        else if (isCacheInvUop(uname)) begin
+        //else if (isCacheInvUop(uname)) begin
+        else if (oldMA inside {M_inv}) begin
                         assert (oldMA inside {M_inv}) else $error("inv wrong");
             res.status = ES_OK;
 
