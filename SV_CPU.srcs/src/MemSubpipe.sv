@@ -264,21 +264,17 @@ module MemSubpipe#()
             return res;
 
 
-
         case (oldMA)
             M_loadSys, M_storeSys: begin
                 newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
                 res.ma = newMA;
 
-                    assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
                 return TMP_updateSysTransfer(res, sysResp);
             end
 
             M_cross, M_crossRe: begin
                 newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
                 res.ma = newMA;
-
-                        assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
 
                 if (sqResp.status == ES_SQ_MISS) begin
                     res.status = ES_SQ_MISS;
@@ -294,46 +290,8 @@ module MemSubpipe#()
                     $fatal(2, "Wrong SQ response");
             end
 
-
             default: ;
         endcase
-
-
-
-        // // Non memory related
-        // case (p.memClass)
-        //     MC_SYS: begin
-
-        //         newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
-        //         res.ma = newMA;
-
-        //             assert (oldMA inside {M_loadSys, M_storeSys}) else $error("sys wrong");
-        //         return TMP_updateSysTransfer(res, sysResp);
-        //     end
-
-        //     MC_CROSS_DOMAIN: begin
-        //         newMA = updateMemAction(res, ad, cacheResp, uncachedResp, sysResp, sqResp, lqResp);
-        //         res.ma = newMA;
-
-        //                 assert (oldMA inside {M_cross, M_crossRe}) else $error("cross wrong");
-
-        //         if (sqResp.status == ES_SQ_MISS) begin
-        //             res.status = ES_SQ_MISS;
-        //             return res;
-        //         end
-        //         else if (sqResp.status == ES_OK) begin
-        //             res.status = ES_OK;
-        //             res.result = sqResp.result;
-        //             insMap.setActualResult(uid, res.result);
-        //             return res;
-        //         end
-        //         else
-        //             $fatal(2, "Wrong SQ response");
-        //     end
-
-
-        //     default: ;
-        // endcase
 
 
         // Concerning actual memory
@@ -351,221 +309,98 @@ module MemSubpipe#()
             res.ma = newMA;
 
 
-        // No misses or special actions, typical load/store
-        //if (uname == UOP_mem_translate) begin
         if (oldMA inside {M_translate, M_translateReTlb}) begin
-                    assert (oldMA inside {M_translate, M_translateReTlb}) else $error("tr wrong: %p\n%p", uname, p);
             res.status = ES_OK;
             res.result = cacheResp.data;
             insMap.setActualResult(uid, res.result);
-
             return res;
         end
-        //else if (uname inside {UOP_mem_prefData, UOP_mem_prefIns}) begin
         else if (oldMA inside {M_pref}) begin
-                        assert (oldMA inside {M_pref}) else $error("pref wrong");
-
             res.status = ES_OK;
-
             return res;
         end
-        //else if (isCacheInvUop(uname)) begin
         else if (oldMA inside {M_inv}) begin
-                        assert (oldMA inside {M_inv}) else $error("inv wrong");
             res.status = ES_OK;
 
             return res;
         end
-
         else if (oldMA inside {M_barrierInit, M_barrier}) begin
-            assert (p.memClass == MC_BARRIER) else $error(" Barrier stgr");
-
-
-                case (p.status)
-                    ES_BEGIN: res.status = ES_BARRIER_1;
-                    ES_BARRIER_1: res.status = ES_OK;
-                    default: $fatal(2, "blbleee");
-                endcase
-                return res;
+            case (p.status)
+                ES_BEGIN: res.status = ES_BARRIER_1;
+                ES_BARRIER_1: res.status = ES_OK;
+                default: $fatal(2, "blbleee");
+            endcase
+            return res;
         end
-
         else if (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
                                           M_storeRelInit, M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
+            case (p.status)
+                // First run: error detection and sending for replay
+                ES_BEGIN //, ES_INSTANT_REPLAY
+                : begin
+                        assert (oldMA inside {M_loadAqInit, M_storeRelInit}) else $error("wrong aqrel init");
 
-                case (p.status)
-                    // First run: error detection and sending for replay
-                    ES_BEGIN //, ES_INSTANT_REPLAY
-                    : begin
-                            assert (oldMA inside {M_loadAqInit, M_storeRelInit}) else $error("wrong aqrel init");
-
-                        if (ad.info.unaligned) begin
-                            res.status = ES_UNALIGNED;
-                            res.result = 0;
-                            insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
-                            return res;
-                        end
-                        else if (cacheResp.status == CR_NOT_ALLOWED) begin
-                            res.status = ES_ILLEGAL;
-                            res.result = 0;
-                            insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
-                            return res;
-                        end
-                        else if (cacheResp.status == CR_UNCACHED) begin
-                            res.status = ES_ILLEGAL;
-                            res.result = 0;
-                            insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
-                            return res;
-                        end
-
-                        res.status = ES_AQ_REL_1;
+                    if (ad.info.unaligned) begin
+                        res.status = ES_UNALIGNED;
+                        res.result = 0;
+                        insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
                         return res;
                     end
-                    default: // Go on
-                        assert (!(oldMA inside {M_loadAqInit, M_storeRelInit})) else $error("misplacd aqrel init");
-                endcase
-        end
+                    else if (cacheResp.status == CR_NOT_ALLOWED) begin
+                        res.status = ES_ILLEGAL;
+                        res.result = 0;
+                        insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
+                        return res;
+                    end
+                    else if (cacheResp.status == CR_UNCACHED) begin
+                        res.status = ES_ILLEGAL;
+                        res.result = 0;
+                        insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
+                        return res;
+                    end
 
-        else if (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}) begin
-                   // assert (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}
-                   //         ) else $error("unc wrong");                
-
-                    case (p.status)
-
-                        // Uncached flow
-                        ES_UNCACHED_1: begin // 1st replay (2nd pass) of uncached mem access: send load request if it's a load, move to ES_UNCACHED_2
-                            assert (oldMA inside {M_loadUncReq,   M_storeUncReq}
-                                    ) else $error("unc ph1 wrong");
-                            res.status = ES_UNCACHED_2;
-                            return res; // To RQ again
-                        end
-
-                        ES_UNCACHED_2: begin // 2nd replay (3rd pass) of uncached mem access: final result
-                            assert (!cacheResp.active) else $error("Why cache resp\n%p\n%p", uncachedResp, cacheResp);
-
-                                assert (oldMA inside {M_loadUncGet,   M_storeUncCheck}
-                                        ) else $error("unc ph2 wrong");
-
-                            if (uncachedResp.status == CR_HIT) begin 
-                                res.status = ES_OK; // Go on to handle mem result
-                                res.result = loadValue(uncachedResp.data, uname);
-                                insMap.setActualResult(uid, res.result);
-                                return res;
-                            end
-                            else if (uncachedResp.status == CR_INVALID) begin
-                                res.status = ES_NONEXISTENT;
-                                res.result = 0;
-                                insMap.setException(U2M(p.uid), PE_MEM_NONEXISTENT_ADDRESS);
-                                return res;
-                            end
-                            else
-                                $fatal(2, "Wrong status %p", cacheResp.status);
-                        end
-                        
-                        default: $fatal(2, "wrong state");
-
-                    endcase
-        end
-
-        else begin
-
-            case (p.memClass)
-                // MC_BARRIER: begin
-                //     assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
-
-                //     case (p.status)
-                //         ES_BEGIN: res.status = ES_BARRIER_1;
-                //         ES_BARRIER_1: res.status = ES_OK;
-                //         default: $fatal(2, "blbleee");
-                //     endcase
-                //     return res;
-                // end
-
-                // MC_AQ_REL: begin
-                //     assert (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
-                //                               M_storeRelInit, M_storeRel, M_storeRelReTlb, M_storeRelReData}
-                //             ) else $error("aqrel wrong");
-
-                //     case (p.status)
-                //         // First run: error detection and sending for replay
-                //         ES_BEGIN //, ES_INSTANT_REPLAY
-                //         : begin
-                //                 assert (oldMA inside {M_loadAqInit, M_storeRelInit}) else $error("wrong aqrel init");
-
-                //             if (ad.info.unaligned) begin
-                //                 res.status = ES_UNALIGNED;
-                //                 res.result = 0;
-                //                 insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
-                //                 return res;
-                //             end
-                //             else if (cacheResp.status == CR_NOT_ALLOWED) begin
-                //                 res.status = ES_ILLEGAL;
-                //                 res.result = 0;
-                //                 insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
-                //                 return res;
-                //             end
-                //             else if (cacheResp.status == CR_UNCACHED) begin
-                //                 res.status = ES_ILLEGAL;
-                //                 res.result = 0;
-                //                 insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
-                //                 return res;
-                //             end
-
-                //             res.status = ES_AQ_REL_1;
-                //             return res;
-                //         end
-                //         default: // Go on
-                //             assert (!(oldMA inside {M_loadAqInit, M_storeRelInit})) else $error("misplacd aqrel init");
-                //     endcase
-                // end
-
-
-                // MC_UNCACHED: begin
-                //     assert (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}
-                //             ) else $error("unc wrong");                
-
-                //     case (p.status)
-
-                //         // Uncached flow
-                //         ES_UNCACHED_1: begin // 1st replay (2nd pass) of uncached mem access: send load request if it's a load, move to ES_UNCACHED_2
-                //             assert (oldMA inside {M_loadUncReq,   M_storeUncReq}
-                //                     ) else $error("unc ph1 wrong");
-                //             res.status = ES_UNCACHED_2;
-                //             return res; // To RQ again
-                //         end
-
-                //         ES_UNCACHED_2: begin // 2nd replay (3rd pass) of uncached mem access: final result
-                //             assert (!cacheResp.active) else $error("Why cache resp\n%p\n%p", uncachedResp, cacheResp);
-
-                //                 assert (oldMA inside {M_loadUncGet,   M_storeUncCheck}
-                //                         ) else $error("unc ph2 wrong");
-
-                //             if (uncachedResp.status == CR_HIT) begin 
-                //                 res.status = ES_OK; // Go on to handle mem result
-                //                 res.result = loadValue(uncachedResp.data, uname);
-                //                 insMap.setActualResult(uid, res.result);
-                //                 return res;
-                //             end
-                //             else if (uncachedResp.status == CR_INVALID) begin
-                //                 res.status = ES_NONEXISTENT;
-                //                 res.result = 0;
-                //                 insMap.setException(U2M(p.uid), PE_MEM_NONEXISTENT_ADDRESS);
-                //                 return res;
-                //             end
-                //             else
-                //                 $fatal(2, "Wrong status %p", cacheResp.status);
-                //         end
-                        
-                //         default: $fatal(2, "wrong state");
-
-                //     endcase
-                // end
-
-
-                MC_NORMAL, MC_UPPER_B: ;
-
-                default: $fatal(2, "Wrong memClass %p", p.memClass);
+                    res.status = ES_AQ_REL_1;
+                    return res;
+                end
+                default: // Go on
+                    assert (!(oldMA inside {M_loadAqInit, M_storeRelInit})) else $error("misplacd aqrel init");
             endcase
+        end
+        else if (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}) begin
+            case (p.status)
+                // Uncached flow
+                ES_UNCACHED_1: begin // 1st replay (2nd pass) of uncached mem access: send load request if it's a load, move to ES_UNCACHED_2
+                    assert (oldMA inside {M_loadUncReq,   M_storeUncReq}
+                            ) else $error("unc ph1 wrong");
+                    res.status = ES_UNCACHED_2;
+                    return res; // To RQ again
+                end
 
+                ES_UNCACHED_2: begin // 2nd replay (3rd pass) of uncached mem access: final result
+                    assert (!cacheResp.active) else $error("Why cache resp\n%p\n%p", uncachedResp, cacheResp);
+
+                        assert (oldMA inside {M_loadUncGet,   M_storeUncCheck}
+                                ) else $error("unc ph2 wrong");
+
+                    if (uncachedResp.status == CR_HIT) begin 
+                        res.status = ES_OK; // Go on to handle mem result
+                        res.result = loadValue(uncachedResp.data, uname);
+                        insMap.setActualResult(uid, res.result);
+                        return res;
+                    end
+                    else if (uncachedResp.status == CR_INVALID) begin
+                        res.status = ES_NONEXISTENT;
+                        res.result = 0;
+                        insMap.setException(U2M(p.uid), PE_MEM_NONEXISTENT_ADDRESS);
+                        return res;
+                    end
+                    else
+                        $fatal(2, "Wrong status %p", cacheResp.status);
+                end
+                
+                default: $fatal(2, "wrong state");
+
+            endcase
         end
 
 
@@ -606,13 +441,10 @@ module MemSubpipe#()
 
         assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
-
-
         if (isStoreMemUop(uname)) begin
             res.status = ES_OK;
             return res;
         end
-
 
         return updateE2_Regular(res, ad, cacheResp, sqResp, lqResp,  oldMA, newMA);
     endfunction
@@ -712,7 +544,6 @@ module MemSubpipe#()
     function automatic Mword getEffectiveAddress(input UopId uid);
         return (uid == UID_NONE) ? 'x : calcEffectiveAddress(rn.getAndVerifyArgs(uid));
     endfunction
-
 
 
         function automatic MemoryAction updateBasicLoadFlow(input AccessDesc ad, input DataCacheOutput cacheResp, input UopPacket sqResp);
