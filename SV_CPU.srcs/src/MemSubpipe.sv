@@ -332,8 +332,11 @@ module MemSubpipe#()
             endcase
             return res;
         end
-        else if (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
-                                          M_storeRelInit, M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
+        else if (oldMA inside {M_loadAqInit, 
+                                //M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
+                                M_storeRelInit //,
+                                //M_storeRel, M_storeRelReTlb, M_storeRelReData
+                                }) begin
             case (p.status)
                 // First run: error detection and sending for replay
                 ES_BEGIN //, ES_INSTANT_REPLAY
@@ -366,15 +369,27 @@ module MemSubpipe#()
                     assert (!(oldMA inside {M_loadAqInit, M_storeRelInit})) else $error("misplacd aqrel init");
             endcase
         end
-        else if (oldMA inside {M_loadUncReq, M_loadUncGet,   M_storeUncReq, M_storeUncCheck}) begin
+        else if (oldMA inside {M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
+                               M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
+
+        end
+        else if (oldMA inside {M_loadUncReq,   M_storeUncReq}) begin
+            //ES_UNCACHED_1: begin // 1st replay (2nd pass) of uncached mem access: send load request if it's a load, move to ES_UNCACHED_2
+                //assert (oldMA inside {M_loadUncReq,   M_storeUncReq}
+                 //       ) else $error("unc ph1 wrong");
+                res.status = ES_UNCACHED_2;
+                return res; // To RQ again
+            //end
+        end    
+        else if (oldMA inside {/*M_loadUncReq,*/ M_loadUncGet,  /* M_storeUncReq,*/ M_storeUncCheck}) begin
             case (p.status)
                 // Uncached flow
-                ES_UNCACHED_1: begin // 1st replay (2nd pass) of uncached mem access: send load request if it's a load, move to ES_UNCACHED_2
-                    assert (oldMA inside {M_loadUncReq,   M_storeUncReq}
-                            ) else $error("unc ph1 wrong");
-                    res.status = ES_UNCACHED_2;
-                    return res; // To RQ again
-                end
+                // ES_UNCACHED_1: begin // 1st replay (2nd pass) of uncached mem access: send load request if it's a load, move to ES_UNCACHED_2
+                //     assert (oldMA inside {M_loadUncReq,   M_storeUncReq}
+                //             ) else $error("unc ph1 wrong");
+                //     res.status = ES_UNCACHED_2;
+                //     return res; // To RQ again
+                // end
 
                 ES_UNCACHED_2: begin // 2nd replay (3rd pass) of uncached mem access: final result
                     assert (!cacheResp.active) else $error("Why cache resp\n%p\n%p", uncachedResp, cacheResp);
