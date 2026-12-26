@@ -377,11 +377,9 @@ module MemSubpipe#()
             return res;
         end
 
+        else if (oldMA inside {M_barrierInit, M_barrier}) begin
+            assert (p.memClass == MC_BARRIER) else $error(" Barrier stgr");
 
-
-        case (p.memClass)
-            MC_BARRIER: begin
-                assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
 
                 case (p.status)
                     ES_BEGIN: res.status = ES_BARRIER_1;
@@ -389,7 +387,20 @@ module MemSubpipe#()
                     default: $fatal(2, "blbleee");
                 endcase
                 return res;
-            end
+        end
+
+
+        case (p.memClass)
+            // MC_BARRIER: begin
+            //     assert (oldMA inside {M_barrierInit, M_barrier}) else $error("barr wrong");
+
+            //     case (p.status)
+            //         ES_BEGIN: res.status = ES_BARRIER_1;
+            //         ES_BARRIER_1: res.status = ES_OK;
+            //         default: $fatal(2, "blbleee");
+            //     endcase
+            //     return res;
+            // end
 
             MC_AQ_REL: begin
                 assert (oldMA inside {M_loadAqInit, M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
