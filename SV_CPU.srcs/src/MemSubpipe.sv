@@ -517,110 +517,61 @@ module MemSubpipe#()
 
         assert (isLoadMemUop(uname)) else $error("Regular but not mem load?");
 
-
-        // if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
-        //         // TODO: refetch if SQ matches
-
-
-        //             $error("BC, first:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
-
-        //     res.memClass = MC_UPPER_B;
-        //     res.status = ES_LOWER_DONE;
-        //     res.result = cacheResp.data;
-
-        //     return res;
-        // end
-        // else 
-            begin
-            if (sqResp.active) begin
-                    // TODO: refetch if it's upper part
-
-                    if (ad.info.blockCross) begin
-                         // $error("sqResp for BC!  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
-                    end
-
-
-                    if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
-                            // TODO: refetch if SQ matches
-
-
-                               // $error("BC,  SQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
-
-                            // res.memClass = MC_UPPER_B;
-                            // res.status = ES_LOWER_DONE;
-                            // res.result = cacheResp.data;
-
-                            res.status = ES_REFETCH;
-                            insMap.setRefetch(U2M(uid));
-                            res.result = 0; // TMP
-
-                        return res;
-                    end
-                    else if (res.memClass == MC_UPPER_B) begin
-                        res.status = ES_REFETCH;
-                        insMap.setRefetch(U2M(uid));
-                        res.result = 0; // TMP
-
-                        return res;
-                    end
-
-
-                if (sqResp.status == ES_CANT_FORWARD) begin
-                    res.status = ES_REFETCH;
-                    insMap.setRefetch(U2M(uid)); // Refetch load that cannot be forwarded; set in LQ
-                    res.result = 0; // TMP
-                end
-                else if (sqResp.status == ES_INSTANT_REPLAY) begin
-                    res.status = ES_INSTANT_REPLAY;
-                    res.result = 0; // TMP
-                end
-                else if (sqResp.status == ES_SQ_MISS) begin
-                    res.status = ES_SQ_MISS;
-                    res.result = 0; // TMP
-                end
-                else begin
-                    res.status = ES_OK;
-                    res.result = loadValue(sqResp.result, uname);
-                    putMilestone(uid, InstructionMap::MemFwConsume);
-                end
-            end
-            else begin //no forwarding
-                assert (cacheResp.status != CR_UNCACHED) else $error("unc response"); // NEVER
-
-
-                    if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
-                            // TODO: refetch if SQ matches
-
-
-                               // $error("BC, noSQ:  %p\np = %p\nca = %p\nsq = %p", uname,  p, cacheResp, sqResp);
-
-                        res.memClass = MC_UPPER_B;
-                        res.status = ES_LOWER_DONE;
-                        res.result = cacheResp.data;
-
-                        return res;
-                    end
-
-
-                if (res.memClass == MC_UPPER_B) begin
-                    assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
-                        else $error("comb wrong: %p\n%p", decUname(p.uid), p);
-
-                    res.status = ES_OK;
-                    res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
-                end
-                else begin
-                    assert (oldMA inside {M_loadNormal, M_loadNormalReTlb, M_loadNormalReData, M_loadNormalReSq,
-                                          M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq
-                        }) else $error("load nonSQ wrong %p -> %p", oldMA, newMA);
-
-                    res.status = ES_OK;
-                    res.result = loadValue(cacheResp.data, uname);
-                end
+        if (sqResp.active) begin
+            if (ad.info.blockCross || res.memClass == MC_UPPER_B) begin
+                res.status = ES_REFETCH;
+                insMap.setRefetch(U2M(uid));
+                res.result = 0; // TMP
+                return res;
             end
 
-            insMap.setActualResult(uid, res.result);
+            if (sqResp.status == ES_CANT_FORWARD) begin
+                res.status = ES_REFETCH;
+                insMap.setRefetch(U2M(uid)); // Refetch load that cannot be forwarded; set in LQ
+                res.result = 0; // TMP
+            end
+            else if (sqResp.status == ES_INSTANT_REPLAY) begin
+                res.status = ES_INSTANT_REPLAY;
+                res.result = 0; // TMP
+            end
+            else if (sqResp.status == ES_SQ_MISS) begin
+                res.status = ES_SQ_MISS;
+                res.result = 0; // TMP
+            end
+            else begin
+                res.status = ES_OK;
+                res.result = loadValue(sqResp.result, uname);
+                putMilestone(uid, InstructionMap::MemFwConsume);
+            end
         end
+        else begin //no forwarding
+
+            if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
+                res.memClass = MC_UPPER_B;
+                res.status = ES_LOWER_DONE;
+                res.result = cacheResp.data;
+                return res;
+            end
+
+
+            if (res.memClass == MC_UPPER_B) begin
+                assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
+                    else $error("comb wrong: %p\n%p", decUname(p.uid), p);
+
+                res.status = ES_OK;
+                res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
+            end
+            else begin
+                assert (oldMA inside {M_loadNormal, M_loadNormalReTlb, M_loadNormalReData, M_loadNormalReSq,
+                                      M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq
+                    }) else $error("load nonSQ wrong %p -> %p", oldMA, newMA);
+
+                res.status = ES_OK;
+                res.result = loadValue(cacheResp.data, uname);
+            end
+        end
+
+        insMap.setActualResult(uid, res.result);
 
         return res;
     endfunction
