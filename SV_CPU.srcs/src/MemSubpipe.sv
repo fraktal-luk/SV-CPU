@@ -470,8 +470,83 @@ module MemSubpipe#()
 
         assert (isLoadMemUop(uname)) else $error("Regular but not mem load?");
 
+
+
+        if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
+            if (sqResp.active) begin
+                res.status = ES_REFETCH;
+                insMap.setRefetch(U2M(uid));
+                res.result = 0; // TMP
+                return res;
+            end
+
+                res.status = ES_OK;
+                res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
+                insMap.setActualResult(uid, res.result);
+                return res;
+        end
+        else if (ad.info.blockCross) begin
+            if (sqResp.active) begin
+                res.status = ES_REFETCH;
+                insMap.setRefetch(U2M(uid));
+                res.result = 0; // TMP
+                return res;
+            end
+
+                res.memClass = MC_UPPER_B;
+                res.status = ES_LOWER_DONE;
+                res.result = cacheResp.data;
+                return res;
+        end
+        else begin
+
+            if (sqResp.active) begin
+                if (sqResp.status == ES_CANT_FORWARD) begin
+                    res.status = ES_REFETCH;
+                    insMap.setRefetch(U2M(uid)); // Refetch load that cannot be forwarded; set in LQ
+                    res.result = 0; // TMP
+                    return res;
+                end
+                else if (sqResp.status == ES_INSTANT_REPLAY) begin
+                    res.status = ES_INSTANT_REPLAY;
+                    res.result = 0; // TMP
+                    return res;
+                end
+                else if (sqResp.status == ES_SQ_MISS) begin
+                    res.status = ES_SQ_MISS;
+                    res.result = 0; // TMP
+                    return res;
+                end
+                else begin
+                    res.status = ES_OK;
+                    res.result = loadValue(sqResp.result, uname);
+                    putMilestone(uid, InstructionMap::MemFwConsume);
+                    insMap.setActualResult(uid, res.result);
+                    return res;
+                end
+            end
+
+                res.status = ES_OK;
+                res.result = loadValue(cacheResp.data, uname);
+                insMap.setActualResult(uid, res.result);
+                return res;
+        end
+
+
+
+        return res;
+
+
+
         if (sqResp.active) begin
-            if (ad.info.blockCross || res.memClass == MC_UPPER_B) begin
+            if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
+                res.status = ES_REFETCH;
+                insMap.setRefetch(U2M(uid));
+                res.result = 0; // TMP
+                return res;
+            end
+
+            if (ad.info.blockCross) begin
                 res.status = ES_REFETCH;
                 insMap.setRefetch(U2M(uid));
                 res.result = 0; // TMP
@@ -501,6 +576,7 @@ module MemSubpipe#()
                 insMap.setActualResult(uid, res.result);
                 return res;
             end
+
         end
         else begin //no forwarding
             if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
@@ -509,23 +585,21 @@ module MemSubpipe#()
                 insMap.setActualResult(uid, res.result);
                 return res;
             end
+            else if (ad.info.blockCross) begin
+                res.memClass = MC_UPPER_B;
+                res.status = ES_LOWER_DONE;
+                res.result = cacheResp.data;
+                return res;
+            end
+
             else begin
-                if (ad.info.blockCross) begin
-                    res.memClass = MC_UPPER_B;
-                    res.status = ES_LOWER_DONE;
-                    res.result = cacheResp.data;
-                    return res;
-                end
-                else begin
-                    res.status = ES_OK;
-                    res.result = loadValue(cacheResp.data, uname);
-                    insMap.setActualResult(uid, res.result);
-                    return res;
-                end
+                res.status = ES_OK;
+                res.result = loadValue(cacheResp.data, uname);
+                insMap.setActualResult(uid, res.result);
+                return res;
             end
         end
 
-        //insMap.setActualResult(uid, res.result);
         return res;
     endfunction
 
