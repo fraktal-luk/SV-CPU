@@ -88,18 +88,18 @@ package ExecDefs;
     endfunction
 
 
-    typedef enum { // (implem)
-        MC_NONE,
-            MC_CROSS_DOMAIN,
-        MC_NORMAL,
-        MC_BARRIER,
-        MC_UNCACHED,
-        MC_AQ_REL,
-        MC_SYS,
+    // typedef enum { // (implem)
+    //     MC_NONE,
+    //         MC_CROSS_DOMAIN,
+    //     MC_NORMAL,
+    //     MC_BARRIER,
+    //     MC_UNCACHED,
+    //     MC_AQ_REL,
+    //     MC_SYS,
 
-        MC_UPPER_B // block cross replay
-        //MC_UPPER_P  // page cross replay
-    } MemClass;
+    //     MC_UPPER_B // block cross replay
+    //     //MC_UPPER_P  // page cross replay
+    // } MemClass;
 
 
     ////////////////////////////////////////////////////////////////////
@@ -151,7 +151,7 @@ package ExecDefs;
     typedef struct {
         logic active;
         UopId uid;
-        MemClass memClass;
+        //MemClass memClass;
         ExecStatus status;
         MemoryAction ma;
         Poison poison;
@@ -159,7 +159,7 @@ package ExecDefs;
     } UopPacket;    
 
 
-    localparam UopPacket EMPTY_UOP_PACKET = '{0, UID_NONE, MC_NONE, ES_OK, M_none, EMPTY_POISON, 'x};
+    localparam UopPacket EMPTY_UOP_PACKET = '{0, UID_NONE, /*MC_NONE,*/ ES_OK, M_none, EMPTY_POISON, 'x};
 
         typedef UopPacket UopMemPacket;
     

@@ -170,7 +170,7 @@ module MemSubpipe#()
     task automatic performE0();    
         UopMemPacket stateE0 = tickP(p1);
         Mword adr = getEffectiveAddress(stateE0.uid);
-        accessDescE0 <= getAccessDesc(stateE0, adr, (p1.memClass == MC_UPPER_B));
+        accessDescE0 <= getAccessDesc(stateE0, adr, (p1.ma inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}));//(p1.memClass == MC_UPPER_B));
         pE0 <= updateE0(stateE0, adr);
     endtask
     
@@ -194,22 +194,23 @@ module MemSubpipe#()
         if (!p.active)
             return res;
 
-        if (p.memClass != MC_UPPER_B)
+        //if (p.memClass != MC_UPPER_B)
+        if (!(p.ma inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}))
             res.result = adr;
 
         // Classify
-        if (p.memClass == MC_NONE) begin
-            if (isLoadAqUop(uname) || isStoreRelUop(uname))
-                res.memClass = MC_AQ_REL;
-            else if (isMemBarrierUop(uname))
-                res.memClass = MC_BARRIER;
-            else if (isLoadSysUop(uname) || isStoreSysUop(uname))
-                res.memClass = MC_SYS;
-            else if (TMP_isCrossDomainUop(uname))
-                res.memClass = MC_CROSS_DOMAIN;
-            else
-                res.memClass = MC_NORMAL;
-        end
+        // if (p.memClass == MC_NONE) begin
+        //     if (isLoadAqUop(uname) || isStoreRelUop(uname))
+        //         res.memClass = MC_AQ_REL;
+        //     else if (isMemBarrierUop(uname))
+        //         res.memClass = MC_BARRIER;
+        //     else if (isLoadSysUop(uname) || isStoreSysUop(uname))
+        //         res.memClass = MC_SYS;
+        //     else if (TMP_isCrossDomainUop(uname))
+        //         res.memClass = MC_CROSS_DOMAIN;
+        //     else
+        //         res.memClass = MC_NORMAL;
+        // end
         
 
         if (res.ma != M_none) return res;
@@ -413,7 +414,28 @@ module MemSubpipe#()
         end
         else if (oldMA inside {M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
                                M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
+            
+            // Detection of errors: same as for loadAqInit, storeRelInit
+            if (ad.info.unaligned) begin // redundant because Init ops would have failed, but keep for symmetry
+                res.status = ES_UNALIGNED;
+                res.result = 0;
+                insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
+                return res;
+            end
+            else if (cacheResp.status == CR_NOT_ALLOWED) begin // Need to check because TLB may have missed on Init op
+                res.status = ES_ILLEGAL;
+                res.result = 0;
+                insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
+                return res;
+            end
+            else if (cacheResp.status == CR_UNCACHED) begin // Likewise
+                res.status = ES_ILLEGAL;
+                res.result = 0;
+                insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
+                return res;
+            end
 
+            // else: treat like normal mem op
         end
 
 
@@ -432,18 +454,21 @@ module MemSubpipe#()
             return res;
         end
         else if (cacheResp.status == CR_UNCACHED) begin
-            if (p.memClass != MC_NORMAL) begin
-                insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
-                res.status = ES_ILLEGAL;
-                return res;
-            end
+            // if (p.memClass != MC_NORMAL) begin
+            //         $error("Should never get here!");
+
+            //     insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
+            //     res.status = ES_ILLEGAL;
+            //     return res;
+            // end
+
             if (ad.info.unaligned) begin
                 insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
                 res.status = ES_UNALIGNED;
                 return res;
             end
 
-            res.memClass = MC_UNCACHED;   // other flow
+//            res.memClass = MC_UNCACHED;   // other flow
             if (p.status == ES_BEGIN) res.status = ES_UNCACHED_1;
 
             return res; // go to RQ
@@ -452,7 +477,7 @@ module MemSubpipe#()
 
         assert (!uncachedResp.active) else $error("Why uncched\n%p\n%p", uncachedResp, cacheResp);
 
-        assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
+//        assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
         if (isStoreMemUop(uname)) begin
             res.status = ES_OK;
@@ -495,7 +520,7 @@ module MemSubpipe#()
                 return res;
             end
 
-                res.memClass = MC_UPPER_B;
+                //res.memClass = MC_UPPER_B;
                 res.status = ES_LOWER_DONE;
                 res.result = cacheResp.data;
                 return res;
