@@ -251,6 +251,29 @@ module MemSubpipe#()
     endfunction
 
 
+
+    function automatic UopMemPacket TMP_updateSysTransfer(input UopMemPacket p, input DataCacheOutput sysResp);
+        UopMemPacket res = p;
+        UopId uid = p.uid;
+
+        if (sysResp.status == CR_INVALID) begin
+            insMap.setException(U2M(p.uid), PE_SYS_INVALID_ADDRESS); // Exception on invalid sys reg access: set in relevant of SQ/LQ
+            res.status = ES_INVALID;
+        end
+        else begin
+            res.status = ES_OK;
+        end
+        
+        if (isLoadSysUop(decUname(uid))) begin
+            insMap.setActualResult(uid, sysResp.data);
+            res.result = sysResp.data;            
+        end
+
+        return res;
+    endfunction
+
+
+
     function automatic UopMemPacket updateE2(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
@@ -437,26 +460,6 @@ module MemSubpipe#()
     endfunction
 
 
-    function automatic UopMemPacket TMP_updateSysTransfer(input UopMemPacket p, input DataCacheOutput sysResp);
-        UopMemPacket res = p;
-        UopId uid = p.uid;
-
-        if (sysResp.status == CR_INVALID) begin
-            insMap.setException(U2M(p.uid), PE_SYS_INVALID_ADDRESS); // Exception on invalid sys reg access: set in relevant of SQ/LQ
-            res.status = ES_INVALID;
-        end
-        else begin
-            res.status = ES_OK;
-        end
-        
-        if (isLoadSysUop(decUname(uid))) begin
-            insMap.setActualResult(uid, sysResp.data);
-            res.result = sysResp.data;            
-        end
-
-        return res;
-    endfunction
-
 
     function automatic UopMemPacket updateE2_Regular(input UopMemPacket p, input AccessDesc ad, input DataCacheOutput cacheResp,
                                                      input UopPacket sqResp, input UopPacket lqResp,
@@ -495,29 +498,21 @@ module MemSubpipe#()
             end
         end
         else begin //no forwarding
-
-            if (ad.info.blockCross && res.memClass != MC_UPPER_B) begin
-                res.memClass = MC_UPPER_B;
-                res.status = ES_LOWER_DONE;
-                res.result = cacheResp.data;
-                return res;
-            end
-
-
-            if (res.memClass == MC_UPPER_B) begin
-                assert (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData})
-                    else $error("comb wrong: %p\n%p", decUname(p.uid), p);
-
+            if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
                 res.status = ES_OK;
                 res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
             end
             else begin
-                assert (oldMA inside {M_loadNormal, M_loadNormalReTlb, M_loadNormalReData, M_loadNormalReSq,
-                                      M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq
-                    }) else $error("load nonSQ wrong %p -> %p", oldMA, newMA);
-
-                res.status = ES_OK;
-                res.result = loadValue(cacheResp.data, uname);
+                if (ad.info.blockCross) begin
+                    res.memClass = MC_UPPER_B;
+                    res.status = ES_LOWER_DONE;
+                    res.result = cacheResp.data;
+                    return res;
+                end
+                else begin
+                    res.status = ES_OK;
+                    res.result = loadValue(cacheResp.data, uname);
+                end
             end
         end
 
