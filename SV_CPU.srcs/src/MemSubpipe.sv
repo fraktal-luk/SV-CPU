@@ -499,7 +499,7 @@ module MemSubpipe#()
         assert (isLoadMemUop(uname)) else $error("Regular but not mem load?");
 
 
-        if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
+        if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
             if (sqResp.active) begin
                 res.status = ES_REFETCH;
                 insMap.setRefetch(U2M(uid));
