@@ -183,6 +183,22 @@ module MemSubpipe#()
     task automatic performE2();    
         UopMemPacket stateE2 = tickP(pE1);
         stateE2 = updateE2(stateE2, accessDescE1, cacheResp, uncachedResp, sysRegResp, sqResp, lqResp);
+
+            if (stateE2.active) begin
+                if ((stateE2.status inside {ES_REFETCH})) begin
+                    assert (stateE2.ma == M_refetch) else $error("Refetch but not M_refetch!!");
+                end
+                else if ((stateE2.status inside {ES_OK})) begin
+                    assert (stateE2.ma == M_done) else $error("OK but not M_done!!   %p\n %p", decUname(stateE2.uid), stateE2);
+                end
+                else if (needsReplay(stateE2.status)) begin
+
+                end
+                else begin
+                    assert (stateE2.ma == M_error) else $error("hoel M_eror?!   %p\n %p", decUname(stateE2.uid), stateE2);
+                end
+            end
+
         pE2 <= stateE2;
     endtask
 
@@ -465,6 +481,8 @@ module MemSubpipe#()
             if (ad.info.unaligned) begin
                 insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
                 res.status = ES_UNALIGNED;
+
+                    //$error("%p", p);
                 return res;
             end
 
@@ -573,7 +591,10 @@ module MemSubpipe#()
             case (cacheResp.status)
                 CR_TLB_MISS: return M_loadNormalReTlb;
                 CR_NOT_ALLOWED: return M_error;
-                CR_UNCACHED: return M_loadUncReq;
+                CR_UNCACHED: begin
+                    if (ad.info.unaligned) return M_error; 
+                    return M_loadUncReq;
+                end
                 CR_TAG_MISS: return M_loadNormalReData;
                 CR_HIT: begin
                     if (!sqResp.active) begin
@@ -602,7 +623,10 @@ module MemSubpipe#()
             case (cacheResp.status)
                 CR_TLB_MISS: return M_storeNormalReTlb;
                 CR_NOT_ALLOWED: return M_error;
-                CR_UNCACHED: return M_storeUncReq;
+                CR_UNCACHED: begin
+                    if (ad.info.unaligned) return M_error; 
+                    return M_storeUncReq;
+                end
                 CR_TAG_MISS: return M_storeNormalReData;
                 CR_HIT: return M_done;
                 default: $fatal(2, "Wrong cache resp: %p", cacheResp);
@@ -674,6 +698,8 @@ module MemSubpipe#()
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
+           // if (p.uid.m == 10994) $error("ad = %p\n, ca = %p\n, un = %p\n, sq = %p\n", ad, cacheResp, uncachedResp, sqResp);
+
         case (p.ma)
             M_loadNormal: begin
 
@@ -744,7 +770,7 @@ module MemSubpipe#()
             end
 
             M_loadUncGet: begin
-                case (cacheResp.status)
+                case (uncachedResp.status)
                     CR_INVALID: return M_error;
                     CR_HIT: return M_done;
                     default: $fatal(2, "Wat");
@@ -760,7 +786,13 @@ module MemSubpipe#()
             //////////////////////////////////////////////////////////////////////////////
             // Aq-rel
 
-            M_loadAqInit: return M_loadAq;
+            M_loadAqInit: begin
+                if (ad.info.unaligned) return M_error;
+                if (cacheResp.status == CR_NOT_ALLOWED) return M_error;
+                if (cacheResp.status == CR_UNCACHED) return M_error;
+
+                return M_loadAq;
+            end
 
             M_loadAq: begin
 
@@ -789,7 +821,13 @@ module MemSubpipe#()
 
 
 
-            M_storeRelInit: return M_storeRel;
+            M_storeRelInit: begin
+                if (ad.info.unaligned) return M_error;
+                if (cacheResp.status == CR_NOT_ALLOWED) return M_error;
+                if (cacheResp.status == CR_UNCACHED) return M_error;
+
+                return M_storeRel;
+            end
 
             M_storeRel: begin
 
