@@ -332,17 +332,7 @@ module MemSubpipe#()
             res.ma = newMA;
 
 
-        if (oldMA inside {M_translate, M_translateReTlb}) begin
-            if (cacheResp.status == CR_TLB_MISS) begin
-                res.status = ES_TLB_MISS;
-                res.result = 0; // TMP
-            end
-            else begin
-                res.status = ES_OK;
-                res.result = cacheResp.data;
-                insMap.setActualResult(uid, res.result);
-            end
-            return res;
+        if (0) begin
         end
         else if (oldMA inside {M_pref}) begin
             res.status = ES_OK;
@@ -356,9 +346,27 @@ module MemSubpipe#()
             res.status = ES_BARRIER_1;
             return res;
         end
+        else if (oldMA inside {M_loadUncReq, M_storeUncReq}) begin
+            res.status = ES_UNCACHED_2;
+            return res; // To RQ again
+        end
         else if (oldMA inside {M_barrier}) begin
             res.status = ES_OK; 
             return res;
+        end
+        else if (oldMA inside {M_translate, M_translateReTlb}) begin
+            if (cacheResp.status == CR_TLB_MISS) begin
+                res.status = ES_TLB_MISS;
+                res.result = 0; // TMP
+                return res;
+            end
+            else begin
+                res.status = ES_OK;
+                res.result = cacheResp.data;
+                insMap.setActualResult(uid, res.result);
+                return res;
+            end
+            //return res;
         end
         else if (oldMA inside {M_loadAqInit, M_storeRelInit}) begin
 
@@ -380,19 +388,11 @@ module MemSubpipe#()
                 insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
                 return res;
             end
-
-            res.status = ES_AQ_REL_1;
-            return res;
-
+            else begin
+                res.status = ES_AQ_REL_1;
+                return res;
+            end
         end
-        else if (oldMA inside {M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
-                               M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
-
-        end
-        else if (oldMA inside {M_loadUncReq, M_storeUncReq}) begin
-            res.status = ES_UNCACHED_2;
-            return res; // To RQ again
-        end    
         else if (oldMA inside {M_loadUncGet, M_storeUncCheck}) begin
             assert (!cacheResp.active) else $error("Why cache resp\n%p\n%p", uncachedResp, cacheResp);
 
@@ -411,7 +411,10 @@ module MemSubpipe#()
             else
                 $fatal(2, "Wrong status %p", cacheResp.status);
         end
+        else if (oldMA inside {M_loadAq, M_loadAqReTlb, M_loadAqReData, M_loadAqReSq, M_loadAqReInstant,
+                               M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
 
+        end
 
 
         // Cache responses for regular mem
@@ -469,7 +472,6 @@ module MemSubpipe#()
         UopName uname = decUname(uid);
 
         assert (isLoadMemUop(uname)) else $error("Regular but not mem load?");
-
 
 
         if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
@@ -530,74 +532,6 @@ module MemSubpipe#()
                 res.result = loadValue(cacheResp.data, uname);
                 insMap.setActualResult(uid, res.result);
                 return res;
-        end
-
-
-
-        return res;
-
-
-
-        if (sqResp.active) begin
-            if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
-                res.status = ES_REFETCH;
-                insMap.setRefetch(U2M(uid));
-                res.result = 0; // TMP
-                return res;
-            end
-
-            if (ad.info.blockCross) begin
-                res.status = ES_REFETCH;
-                insMap.setRefetch(U2M(uid));
-                res.result = 0; // TMP
-                return res;
-            end
-
-            if (sqResp.status == ES_CANT_FORWARD) begin
-                res.status = ES_REFETCH;
-                insMap.setRefetch(U2M(uid)); // Refetch load that cannot be forwarded; set in LQ
-                res.result = 0; // TMP
-                return res;
-            end
-            else if (sqResp.status == ES_INSTANT_REPLAY) begin
-                res.status = ES_INSTANT_REPLAY;
-                res.result = 0; // TMP
-                return res;
-            end
-            else if (sqResp.status == ES_SQ_MISS) begin
-                res.status = ES_SQ_MISS;
-                res.result = 0; // TMP
-                return res;
-            end
-            else begin
-                res.status = ES_OK;
-                res.result = loadValue(sqResp.result, uname);
-                putMilestone(uid, InstructionMap::MemFwConsume);
-                insMap.setActualResult(uid, res.result);
-                return res;
-            end
-
-        end
-        else begin //no forwarding
-            if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
-                res.status = ES_OK;
-                res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
-                insMap.setActualResult(uid, res.result);
-                return res;
-            end
-            else if (ad.info.blockCross) begin
-                res.memClass = MC_UPPER_B;
-                res.status = ES_LOWER_DONE;
-                res.result = cacheResp.data;
-                return res;
-            end
-
-            else begin
-                res.status = ES_OK;
-                res.result = loadValue(cacheResp.data, uname);
-                insMap.setActualResult(uid, res.result);
-                return res;
-            end
         end
 
         return res;
