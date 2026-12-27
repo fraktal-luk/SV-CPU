@@ -482,25 +482,32 @@ module MemSubpipe#()
                 res.status = ES_REFETCH;
                 insMap.setRefetch(U2M(uid)); // Refetch load that cannot be forwarded; set in LQ
                 res.result = 0; // TMP
+                return res;
             end
             else if (sqResp.status == ES_INSTANT_REPLAY) begin
                 res.status = ES_INSTANT_REPLAY;
                 res.result = 0; // TMP
+                return res;
             end
             else if (sqResp.status == ES_SQ_MISS) begin
                 res.status = ES_SQ_MISS;
                 res.result = 0; // TMP
+                return res;
             end
             else begin
                 res.status = ES_OK;
                 res.result = loadValue(sqResp.result, uname);
                 putMilestone(uid, InstructionMap::MemFwConsume);
+                insMap.setActualResult(uid, res.result);
+                return res;
             end
         end
         else begin //no forwarding
             if (oldMA inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}) begin
                 res.status = ES_OK;
                 res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
+                insMap.setActualResult(uid, res.result);
+                return res;
             end
             else begin
                 if (ad.info.blockCross) begin
@@ -512,12 +519,13 @@ module MemSubpipe#()
                 else begin
                     res.status = ES_OK;
                     res.result = loadValue(cacheResp.data, uname);
+                    insMap.setActualResult(uid, res.result);
+                    return res;
                 end
             end
         end
 
-        insMap.setActualResult(uid, res.result);
-
+        //insMap.setActualResult(uid, res.result);
         return res;
     endfunction
 
