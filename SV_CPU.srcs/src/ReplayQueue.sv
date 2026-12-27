@@ -162,11 +162,72 @@ module ReplayQueue(
                 continue;
             end
 
+            else if (ma inside {
+                            M_loadAq, M_storeRel, M_barrier, M_loadUncReq, M_storeUncReq
+            }) begin
+
+                if (U2M(entries[i].uid) == theRob.recScan.mid && !eventUnit.isHandling() && AbstractCore.writeBuffer.wqFree) begin
+                    entries[i].ready = 1;
+                end
+                
+                continue;
+            end
+
+            else if (ma inside {
+                            M_loadUaComb,
+                            M_loadNormalReInstant,
+                            M_loadAqReInstant
+            }) begin
+
+                entries[i].ready = 1;
+
+                continue;
+            end
+
+
+
 
 
 
 
             case (entries[i].p.status)
+
+
+
+                // Instant replay
+                ES_LOWER_DONE, ES_INSTANT_REPLAY: begin
+
+                    assert (ma inside {
+                            M_loadUaComb,
+                            M_loadNormalReInstant,
+                            M_loadAqReInstant
+                        })
+                    else $error("Not this kind of uop!     %p", ma);
+                            $error(" shsoudddddnddd");
+
+                    entries[i].ready = 1;
+                end
+
+
+
+
+
+                // Op becomes NextToCommit - no longer speculative
+                ES_UNCACHED_1, ES_BARRIER_1, ES_AQ_REL_1: begin
+                    assert (ma inside {
+                            M_loadAq, M_storeRel, M_barrier, M_loadUncReq, M_storeUncReq
+                        })
+                    else $error("Not this kind of uop!     %p", ma);
+
+
+                        $error(" shsouldnt !");
+
+                    if (U2M(entries[i].uid) == theRob.recScan.mid && !eventUnit.isHandling() && AbstractCore.writeBuffer.wqFree) begin
+                        entries[i].ready = 1;
+                    end
+                end
+
+
                 // TLB fill, VADR adr matching
                 ES_TLB_MISS: begin
                     assert (ma inside {
@@ -215,6 +276,8 @@ module ReplayQueue(
                     end
                 end
 
+
+
                 // SQ data fill
                 ES_SQ_MISS: begin
                     UopName uname = decMainUop(U2M(entries[i].uid));
@@ -242,31 +305,6 @@ module ReplayQueue(
                     end
                 end
 
-                // Op becomes NextToCommit - no longer speculative
-                ES_UNCACHED_1, ES_BARRIER_1, ES_AQ_REL_1: begin
-                    assert (ma inside {
-                            M_loadAq, M_storeRel, M_barrier, M_loadUncReq, M_storeUncReq
-                        })
-                    else $error("Not this kind of uop!     %p", ma);
-
-                    if (U2M(entries[i].uid) == theRob.recScan.mid && !eventUnit.isHandling() && AbstractCore.writeBuffer.wqFree) begin
-                        entries[i].ready = 1;
-                    end
-                end
-
-                // Instant replay
-                ES_LOWER_DONE, ES_INSTANT_REPLAY: begin
-
-                    assert (ma inside {
-                            M_loadUaComb,
-                            M_loadNormalReInstant,
-                            M_loadAqReInstant
-                        })
-                    else $error("Not this kind of uop!     %p", ma);
-
-
-                    entries[i].ready = 1;
-                end
 
                 default: begin
                         $error("Unknown RQ reason\n%p", entries[i].p);
