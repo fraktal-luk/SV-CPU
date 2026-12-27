@@ -310,9 +310,15 @@ module MemSubpipe#()
 
 
         if (oldMA inside {M_translate, M_translateReTlb}) begin
-            res.status = ES_OK;
-            res.result = cacheResp.data;
-            insMap.setActualResult(uid, res.result);
+            if (cacheResp.status == CR_TLB_MISS) begin
+                res.status = ES_TLB_MISS;
+                res.result = 0; // TMP
+            end
+            else begin
+                res.status = ES_OK;
+                res.result = cacheResp.data;
+                insMap.setActualResult(uid, res.result);
+            end
             return res;
         end
         else if (oldMA inside {M_pref}) begin
@@ -323,7 +329,6 @@ module MemSubpipe#()
             res.status = ES_OK;
             return res;
         end
-        //else if (oldMA inside {M_barrierInit, M_barrier}) begin
         else if (oldMA inside {M_barrierInit}) begin
             res.status = ES_BARRIER_1;
             return res;
@@ -332,11 +337,7 @@ module MemSubpipe#()
             res.status = ES_OK; 
             return res;
         end
-            //return res;
-        //end
         else if (oldMA inside {M_loadAqInit, M_storeRelInit}) begin
-
-            //assert (oldMA inside {M_loadAqInit, M_storeRelInit}) else $error("wrong aqrel init");
 
             if (ad.info.unaligned) begin
                 res.status = ES_UNALIGNED;
@@ -365,7 +366,7 @@ module MemSubpipe#()
                                M_storeRel, M_storeRelReTlb, M_storeRelReData}) begin
 
         end
-        else if (oldMA inside {M_loadUncReq,   M_storeUncReq}) begin
+        else if (oldMA inside {M_loadUncReq, M_storeUncReq}) begin
             res.status = ES_UNCACHED_2;
             return res; // To RQ again
         end    
@@ -389,7 +390,8 @@ module MemSubpipe#()
         end
 
 
-        // Normal mem flow
+
+        // Cache responses for regular mem
         if (cacheResp.status == CR_TAG_MISS) begin
             res.status = ES_DATA_MISS;
             return res;
