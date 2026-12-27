@@ -128,6 +128,44 @@ module ReplayQueue(
 
             if (!entries[i].used || !entries[i].p.active || entries[i].ready || entries[i].cancel) continue;
 
+
+            if (ma inside {
+                            M_loadNormalReTlb, M_storeNormalReTlb, M_loadAqReTlb, M_storeRelReTlb,  M_translateReTlb,
+                            M_loadUaCombReTlb
+            }) begin
+
+                if (getPageBaseM(entries[i].ad.info.vadr) === getPageBaseM(AbstractCore.dataCache.tlbFillEngine.notifiedTr.vadr)) begin
+                    entries[i].ready = 1;                    
+                end
+
+                continue;
+            end
+            else if (ma inside {
+                            M_loadNormalReData, M_storeNormalReData, M_loadAqReData, M_storeRelReData,
+                            M_loadUaCombReData
+            }) begin
+
+                if (getBlockBaseD(entries[i].tr.padr) === getBlockBaseD(AbstractCore.dataCache.dataFillEngine.notifiedTr.padr)) begin
+                    entries[i].ready = 1;
+                end
+                
+                continue;
+            end
+            else if (ma inside {
+                            M_loadUncGet, M_storeUncCheck
+            }) begin
+
+                if (AbstractCore.dataCache.uncachedSubsystem.uncachedReads[0].ready || isStoreMemUop(decUname(entries[i].uid))) begin
+                    entries[i].ready = 1;
+                end
+                
+                continue;
+            end
+
+
+
+
+
             case (entries[i].p.status)
                 // TLB fill, VADR adr matching
                 ES_TLB_MISS: begin
@@ -136,6 +174,9 @@ module ReplayQueue(
                             M_loadUaCombReTlb
                         })
                     else $error("Not this kind of uop!     %p", ma);
+
+
+                        $error("-------- shudlnt");
 
                     if (getPageBaseM(entries[i].ad.info.vadr) === getPageBaseM(AbstractCore.dataCache.tlbFillEngine.notifiedTr.vadr)) begin
                         entries[i].ready = 1;                    
@@ -150,6 +191,9 @@ module ReplayQueue(
                         })
                     else $error("Not this kind of uop!     %p", ma);
 
+                        $error("-------- shudlnt");
+
+
                     if (getBlockBaseD(entries[i].tr.padr) === getBlockBaseD(AbstractCore.dataCache.dataFillEngine.notifiedTr.padr)) begin
                         entries[i].ready = 1;
                     end
@@ -162,6 +206,9 @@ module ReplayQueue(
                             M_loadUncGet, M_storeUncCheck
                         })
                     else $error("Not this kind of uop!     %p", ma);
+
+                        $error("-------- shudlnt");
+
 
                     if (AbstractCore.dataCache.uncachedSubsystem.uncachedReads[0].ready || isStoreMemUop(decUname(entries[i].uid))) begin
                         entries[i].ready = 1;
