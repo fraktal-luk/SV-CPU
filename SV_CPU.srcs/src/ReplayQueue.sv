@@ -128,87 +128,114 @@ module ReplayQueue(
 
             if (!entries[i].used || !entries[i].p.active || entries[i].ready || entries[i].cancel) continue;
 
-
             if (ma inside {
                             M_loadNormalReTlb, M_storeNormalReTlb, M_loadAqReTlb, M_storeRelReTlb,  M_translateReTlb,
                             M_loadUaCombReTlb
             }) begin
-
                 if (getPageBaseM(entries[i].ad.info.vadr) === getPageBaseM(AbstractCore.dataCache.tlbFillEngine.notifiedTr.vadr)) begin
                     entries[i].ready = 1;                    
                 end
-
                 continue;
             end
             else if (ma inside {
                             M_loadNormalReData, M_storeNormalReData, M_loadAqReData, M_storeRelReData,
                             M_loadUaCombReData
             }) begin
-
                 if (getBlockBaseD(entries[i].tr.padr) === getBlockBaseD(AbstractCore.dataCache.dataFillEngine.notifiedTr.padr)) begin
                     entries[i].ready = 1;
                 end
-                
                 continue;
             end
             else if (ma inside {
                             M_loadUncGet, M_storeUncCheck
             }) begin
-
                 if (AbstractCore.dataCache.uncachedSubsystem.uncachedReads[0].ready || isStoreMemUop(decUname(entries[i].uid))) begin
                     entries[i].ready = 1;
                 end
-                
                 continue;
             end
-
             else if (ma inside {
                             M_loadAq, M_storeRel, M_barrier, M_loadUncReq, M_storeUncReq
             }) begin
-
                 if (U2M(entries[i].uid) == theRob.recScan.mid && !eventUnit.isHandling() && AbstractCore.writeBuffer.wqFree) begin
                     entries[i].ready = 1;
                 end
-                
                 continue;
             end
-
             else if (ma inside {
                             M_loadUaComb,
                             M_loadNormalReInstant,
                             M_loadAqReInstant
             }) begin
-
                 entries[i].ready = 1;
-
                 continue;
             end
 
 
 
+            else if (ma inside {
+                            M_crossRe
+            }) begin
+                        if (storeDataActive && (U2M(entries[i].uid) == U2M(wrInput.uid)))
+                            entries[i].ready = 1;
+
+                continue;
+            end
+
+            else if (ma inside {
+                                M_loadNormalReSq,
+                                M_loadAqReSq
+            }) begin
+
+                        if (storeDataActive && (U2M(entries[i].uid) > U2M(wrInput.uid)))
+                            entries[i].ready = 1;
+                
+                continue;  
+            end
+
+            else begin
+
+                        $error("Unknown RQ reason\n%p", entries[i].p);
+
+
+                    if (entries[i].used && entries[i].p.active && entries[i].readyCnt > 0) begin
+                        entries[i].readyCnt--;
+                        entries[i].ready = (entries[i].readyCnt == 0);
+                    end
+
+                    continue;
+            end
 
 
 
 
             case (entries[i].p.status)
+                // SQ data fill
+                // ES_SQ_MISS: begin
+                //     UopName uname = decMainUop(U2M(entries[i].uid));
+                //     if (TMP_isCrossDomainUop(uname)) begin
+
+                //         assert (ma inside {
+                //                 M_crossRe
+                //             })
+                //         else $error("Not this kind of uop!     %p", ma);
 
 
-
-                // Instant replay
-                ES_LOWER_DONE, ES_INSTANT_REPLAY: begin
-
-                    assert (ma inside {
-                            M_loadUaComb,
-                            M_loadNormalReInstant,
-                            M_loadAqReInstant
-                        })
-                    else $error("Not this kind of uop!     %p", ma);
-                            $error(" shsoudddddnddd");
-
-                    entries[i].ready = 1;
-                end
+                //         if (storeDataActive && (U2M(entries[i].uid) == U2M(wrInput.uid)))
+                //             entries[i].ready = 1;
+                //     end
+                //     else begin
+                //         assert (ma inside {
+                //                 M_loadNormalReSq,
+                //                 M_loadAqReSq
+                //             })
+                //         else $error("Not this kind of uop!     %p", ma);
 
 
+                //         if (storeDataActive && (U2M(entries[i].uid) > U2M(wrInput.uid)))
+                //             entries[i].ready = 1;
+                //     end
+                // end
 
 
 
@@ -225,6 +252,22 @@ module ReplayQueue(
                     if (U2M(entries[i].uid) == theRob.recScan.mid && !eventUnit.isHandling() && AbstractCore.writeBuffer.wqFree) begin
                         entries[i].ready = 1;
                     end
+                end
+
+
+
+                // Instant replay
+                ES_LOWER_DONE, ES_INSTANT_REPLAY: begin
+
+                    assert (ma inside {
+                            M_loadUaComb,
+                            M_loadNormalReInstant,
+                            M_loadAqReInstant
+                        })
+                    else $error("Not this kind of uop!     %p", ma);
+                            $error(" shsoudddddnddd");
+
+                    entries[i].ready = 1;
                 end
 
 
@@ -278,32 +321,7 @@ module ReplayQueue(
 
 
 
-                // SQ data fill
-                ES_SQ_MISS: begin
-                    UopName uname = decMainUop(U2M(entries[i].uid));
-                    if (TMP_isCrossDomainUop(uname)) begin
 
-                        assert (ma inside {
-                                M_crossRe
-                            })
-                        else $error("Not this kind of uop!     %p", ma);
-
-
-                        if (storeDataActive && (U2M(entries[i].uid) == U2M(wrInput.uid)))
-                            entries[i].ready = 1;
-                    end
-                    else begin
-                        assert (ma inside {
-                                M_loadNormalReSq,
-                                M_loadAqReSq
-                            })
-                        else $error("Not this kind of uop!     %p", ma);
-
-
-                        if (storeDataActive && (U2M(entries[i].uid) > U2M(wrInput.uid)))
-                            entries[i].ready = 1;
-                    end
-                end
 
 
                 default: begin
