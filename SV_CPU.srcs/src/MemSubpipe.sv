@@ -185,6 +185,11 @@ module MemSubpipe#()
         stateE2 = updateE2(stateE2, accessDescE1, cacheResp, uncachedResp, sysRegResp, sqResp, lqResp);
 
             if (stateE2.active) begin
+
+                assert ((stateE2.ma inside {M_error, M_refetch, M_done}) ^ needsReplay(stateE2.status))
+                    else $error("Not exclusive?\n%p", stateE2);
+
+
                 if ((stateE2.status inside {ES_REFETCH})) begin
                     assert (stateE2.ma == M_refetch) else $error("Refetch but not M_refetch!!");
                 end
@@ -210,24 +215,10 @@ module MemSubpipe#()
         if (!p.active)
             return res;
 
-        //if (p.memClass != MC_UPPER_B)
         if (!(p.ma inside {M_loadUaComb, M_loadUaCombReTlb, M_loadUaCombReTlb, M_loadUaCombReData}))
             res.result = adr;
 
         // Classify
-        // if (p.memClass == MC_NONE) begin
-        //     if (isLoadAqUop(uname) || isStoreRelUop(uname))
-        //         res.memClass = MC_AQ_REL;
-        //     else if (isMemBarrierUop(uname))
-        //         res.memClass = MC_BARRIER;
-        //     else if (isLoadSysUop(uname) || isStoreSysUop(uname))
-        //         res.memClass = MC_SYS;
-        //     else if (TMP_isCrossDomainUop(uname))
-        //         res.memClass = MC_CROSS_DOMAIN;
-        //     else
-        //         res.memClass = MC_NORMAL;
-        // end
-        
 
         if (res.ma != M_none) return res;
 
@@ -363,12 +354,12 @@ module MemSubpipe#()
             res.status = ES_BARRIER_1;
             return res;
         end
-        else if (oldMA inside {M_loadUncReq, M_storeUncReq}) begin
-            res.status = ES_UNCACHED_2;
-            return res; // To RQ again
-        end
         else if (oldMA inside {M_barrier}) begin
             res.status = ES_OK; 
+            return res;
+        end
+        else if (oldMA inside {M_loadUncReq, M_storeUncReq}) begin
+            res.status = ES_UNCACHED_2;
             return res;
         end
         else if (oldMA inside {M_translate, M_translateReTlb}) begin
@@ -383,7 +374,6 @@ module MemSubpipe#()
                 insMap.setActualResult(uid, res.result);
                 return res;
             end
-            //return res;
         end
         else if (oldMA inside {M_loadAqInit, M_storeRelInit}) begin
 
@@ -470,32 +460,18 @@ module MemSubpipe#()
             return res;
         end
         else if (cacheResp.status == CR_UNCACHED) begin
-            // if (p.memClass != MC_NORMAL) begin
-            //         $error("Should never get here!");
-
-            //     insMap.setException(U2M(p.uid), PE_MEM_DISALLOWED_ACCESS);
-            //     res.status = ES_ILLEGAL;
-            //     return res;
-            // end
-
             if (ad.info.unaligned) begin
                 insMap.setException(U2M(p.uid), PE_MEM_UNALIGNED_ADDRESS);
                 res.status = ES_UNALIGNED;
-
-                    //$error("%p", p);
                 return res;
             end
 
-//            res.memClass = MC_UNCACHED;   // other flow
             if (p.status == ES_BEGIN) res.status = ES_UNCACHED_1;
 
             return res; // go to RQ
         end
-        // else: _Regular
 
         assert (!uncachedResp.active) else $error("Why uncched\n%p\n%p", uncachedResp, cacheResp);
-
-//        assert (!(p.memClass inside {MC_UNCACHED, MC_SYS, MC_BARRIER})) else $fatal(2, "Wrong class for %p", p.memClass);
 
         if (isStoreMemUop(uname)) begin
             res.status = ES_OK;
@@ -525,10 +501,10 @@ module MemSubpipe#()
                 return res;
             end
 
-                res.status = ES_OK;
-                res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
-                insMap.setActualResult(uid, res.result);
-                return res;
+            res.status = ES_OK;
+            res.result = combineLoadValues(p.result, cacheResp.data, ad.shift, uname);
+            insMap.setActualResult(uid, res.result);
+            return res;
         end
         else if (ad.info.blockCross) begin
             if (sqResp.active) begin
@@ -538,10 +514,9 @@ module MemSubpipe#()
                 return res;
             end
 
-                //res.memClass = MC_UPPER_B;
-                res.status = ES_LOWER_DONE;
-                res.result = cacheResp.data;
-                return res;
+            res.status = ES_LOWER_DONE;
+            res.result = cacheResp.data;
+            return res;
         end
         else begin
 
@@ -604,7 +579,6 @@ module MemSubpipe#()
                         else return M_done;
                     end
                     else begin
-                        // TODO: combine unaligned with SQ forwarding??
                         if (ad.info.unaligned) return M_refetch;
 
                         case (sqResp.status)
@@ -671,7 +645,7 @@ module MemSubpipe#()
                         case (sqResp.status)
                             ES_CANT_FORWARD: return M_refetch;
                             ES_SQ_MISS: return M_loadAqReSq;
-                            ES_INSTANT_REPLAY: return M_loadAqReInstant; // ???
+                            ES_INSTANT_REPLAY: return M_loadAqReInstant;
                             ES_OK: return M_done;
                         endcase
                     end
@@ -698,7 +672,6 @@ module MemSubpipe#()
     function automatic MemoryAction updateMemAction(input UopMemPacket p, input AccessDesc ad,
                                              input DataCacheOutput cacheResp, input DataCacheOutput uncachedResp, 
                                              input DataCacheOutput sysResp, input UopPacket sqResp, input UopPacket lqResp);
-           // if (p.uid.m == 10994) $error("ad = %p\n, ca = %p\n, un = %p\n, sq = %p\n", ad, cacheResp, uncachedResp, sqResp);
 
         case (p.ma)
             M_loadNormal: begin
@@ -845,6 +818,21 @@ module MemSubpipe#()
             end
 
 
+
+
+
+            M_translate: begin
+                case (cacheResp.status)
+                    CR_TLB_MISS: return M_translateReTlb;
+                    CR_TAG_MISS, CR_UNCACHED, CR_HIT: return M_done; 
+                    default: return M_error;
+                endcase
+            end
+
+            M_translateReTlb: return M_done;
+
+
+
             ///////////////////////////////////////////////////////////////////////////////
             // Sys
 
@@ -858,28 +846,8 @@ module MemSubpipe#()
                 else return M_error;
             end
 
-            /////////////////////////////////////////////
-            // Barrier
 
-            M_barrierInit: return M_barrier;
-
-            M_barrier: begin 
-                return M_done;
-            end
-            M_inv: return M_done;
-
-            M_pref: return M_done;
-
-            M_translate: begin
-                case (cacheResp.status)
-                    CR_TLB_MISS: return M_translateReTlb;
-                    CR_TAG_MISS, CR_UNCACHED, CR_HIT: return M_done; 
-                    default: return M_error;
-                endcase
-            end
-
-            M_translateReTlb: return M_done;
-
+            // Cross domain
             M_cross, M_crossRe: begin
                 if (sqResp.status == ES_OK) return M_done;
                 else return M_crossRe;
@@ -888,6 +856,25 @@ module MemSubpipe#()
             default: begin
                 $error("Other ma! %p\n%p", decUname(p.uid), p);
             end
+
+
+            /////////////////////////////////////////
+            M_pref: return M_done;
+
+            M_inv: return M_done;
+
+            /////////////////////////////////////////////
+            // Barrier
+
+            M_barrierInit: return M_barrier;
+
+            M_barrier: begin 
+                return M_done;
+            end
+
+
+
+
         endcase
 
 
